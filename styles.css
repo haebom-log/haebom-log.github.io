@@ -68,15 +68,19 @@ input {
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border);
-  padding: 6px 12px;
+  padding: 5px 10px;
   text-align: center;
+}
+
+.affiliate-banner[hidden] {
+  display: none;
 }
 
 .affiliate-banner__text {
   margin: 0 auto;
   max-width: 520px;
-  font-size: 11px;
-  line-height: 1.35;
+  font-size: 10.5px;
+  line-height: 1.34;
   color: var(--text-muted);
   word-break: keep-all;
 }
@@ -493,6 +497,24 @@ input {
   background: #FEF3C7;
   border-color: #F3C46B;
   color: #92400E;
+}
+
+.item-badge--platform-coupang {
+  background: #FEF2F2;
+  border-color: #FECACA;
+  color: #B91C1C;
+}
+
+.item-badge--platform-toss {
+  background: #EFF6FF;
+  border-color: #BFDBFE;
+  color: #1D4ED8;
+}
+
+.item-badge--platform-naver {
+  background: #ECFDF5;
+  border-color: #A7F3D0;
+  color: #047857;
 }
 
 .item-card__date {

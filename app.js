@@ -3,7 +3,29 @@
 
   const DATA_URL = "./items.json";
   const DEFAULT_TAGS = ["전체", "책상장비", "추천템", "IT기기", "생활꿀템", "시즌픽"];
-  const PLACEHOLDER_TOKENS = ["#replace-with-coupang-link", "@REPLACE_HANDLE"];
+  const PLACEHOLDER_TOKENS = ["#replace-with-", "@REPLACE_HANDLE"];
+
+  const PLATFORM_CONFIG = {
+    coupang: {
+      label: "쿠팡",
+      cta: "쿠팡에서 보기",
+      notice: "쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.",
+      badgeClass: "item-badge--platform-coupang",
+    },
+    toss: {
+      label: "토스쇼핑",
+      cta: "토스쇼핑에서 보기",
+      notice: "토스쇼핑 쉐어링크 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.",
+      badgeClass: "item-badge--platform-toss",
+    },
+    naver: {
+      label: "네이버",
+      cta: "네이버에서 보기",
+      notice: "네이버 쇼핑 커넥트 활동의 일환으로, 판매 발생 시 수수료를 제공받습니다.",
+      badgeClass: "item-badge--platform-naver",
+    },
+  };
+  const PLATFORM_ORDER = ["coupang", "toss", "naver"];
 
   const state = {
     data: null,
@@ -144,6 +166,36 @@
         showToast(`${label} 링크는 items.json에 실제 주소를 넣으면 바로 열립니다.`);
       }
     });
+  }
+
+  function normalizePlatform(rawPlatform) {
+    if (!rawPlatform || typeof rawPlatform !== "string") return null;
+    const key = rawPlatform.trim().toLowerCase();
+    return PLATFORM_CONFIG[key] ? key : null;
+  }
+
+  function renderAffiliateBanner(site, visibleItems) {
+    const activePlatforms = new Set();
+    visibleItems.forEach((item) => {
+      const p = normalizePlatform(item.platform);
+      if (p) activePlatforms.add(p);
+    });
+
+    const notices = PLATFORM_ORDER.filter((p) => activePlatforms.has(p)).map(
+      (p) => PLATFORM_CONFIG[p].notice
+    );
+
+    if (notices.length > 0) {
+      dom.banner.hidden = false;
+      dom.bannerText.textContent = notices.join(" · ");
+    } else if (site.affiliateNotice) {
+      dom.banner.hidden = false;
+      dom.bannerText.textContent = site.affiliateNotice;
+    } else {
+      dom.banner.hidden = true;
+    }
+
+    syncBannerHeight();
   }
 
   function renderSiteMeta(site) {
@@ -297,11 +349,16 @@
           return true;
         }
 
+        const platformKey = normalizePlatform(item.platform);
+        const platformLabel = platformKey ? PLATFORM_CONFIG[platformKey].label : "";
+
         const searchable = [
           item.id,
           item.title,
           item.summary,
           item.badge,
+          platformKey,
+          platformLabel,
           ...(Array.isArray(item.tags) ? item.tags : []),
         ]
           .filter(Boolean)
@@ -341,22 +398,25 @@
     if (exactIdMatch) card.classList.add("is-exact-match");
     card.setAttribute("role", "listitem");
 
-    // 쿠팡 파트너스 링크(isAffiliate: true)는 임의 UTM을 붙이지 않고 원본 URL 그대로 사용
+    // 제휴 링크(쿠팡/토스쇼핑/네이버)는 임의 UTM·리다이렉트 없이 원본 URL 그대로 사용
+    const platformKey = normalizePlatform(item.platform);
+    const platformMeta = platformKey ? PLATFORM_CONFIG[platformKey] : null;
     const rawUrl = typeof item.url === "string" ? item.url : "#";
     const placeholder = isPlaceholderUrl(rawUrl);
-    card.href = !placeholder && isSafeHref(rawUrl) ? rawUrl : "#replace-with-coupang-link";
+    card.href = !placeholder && isSafeHref(rawUrl) ? rawUrl : rawUrl || "#";
 
     if (!placeholder) {
       card.target = "_blank";
-      card.rel = item.isAffiliate ? "noopener noreferrer sponsored" : "noopener noreferrer";
+      card.rel = item.isAffiliate || platformMeta ? "noopener noreferrer sponsored" : "noopener noreferrer";
     } else {
       card.addEventListener("click", (event) => {
         event.preventDefault();
-        showToast("샘플 제휴 항목입니다. items.json에 실제 쿠팡 파트너스 링크를 넣어주세요.");
+        const targetName = platformMeta ? `${platformMeta.label} 제휴` : "제휴";
+        showToast(`샘플 항목입니다. items.json에 실제 ${targetName} 링크를 넣어주세요.`);
       });
     }
 
-    // 상단: 번호 + 배지 + 업데이트 날짜
+    // 상단: 번호 + 플랫폼 배지 + 배지 + 업데이트 날짜
     const top = document.createElement("div");
     top.className = "item-card__top";
 
@@ -367,6 +427,13 @@
     idBadge.className = "item-id";
     idBadge.textContent = String(item.id || "--");
     badges.appendChild(idBadge);
+
+    if (platformMeta) {
+      const platformBadge = document.createElement("span");
+      platformBadge.className = `item-badge ${platformMeta.badgeClass}`;
+      platformBadge.textContent = platformMeta.label;
+      badges.appendChild(platformBadge);
+    }
 
     if (item.pinned) {
       const pinBadge = document.createElement("span");
@@ -382,10 +449,15 @@
       badges.appendChild(badgeEl);
     }
 
-    if (item.isAffiliate) {
+    if (item.isAffiliate && !platformMeta) {
       const affBadge = document.createElement("span");
       affBadge.className = "item-badge item-badge--affiliate";
       affBadge.textContent = "제휴 링크";
+      badges.appendChild(affBadge);
+    } else if (item.isAffiliate && platformMeta) {
+      const affBadge = document.createElement("span");
+      affBadge.className = "item-badge item-badge--affiliate";
+      affBadge.textContent = "제휴";
       badges.appendChild(affBadge);
     }
 
@@ -425,7 +497,7 @@
 
     const cta = document.createElement("span");
     cta.className = "item-card__cta";
-    cta.textContent = item.ctaLabel || "바로 열기";
+    cta.textContent = item.ctaLabel || (platformMeta ? platformMeta.cta : "바로 열기");
     cta.appendChild(createArrowIcon());
 
     bottom.appendChild(tagsWrap);
@@ -559,10 +631,12 @@
       }
 
       state.data = data;
+      const visibleItems = getVisibleItems();
       renderSiteMeta(data.site || {});
+      renderAffiliateBanner(data.site || {}, visibleItems);
       renderCoreAssets(data.coreAssets || []);
 
-      const tags = getAvailableTags(getVisibleItems());
+      const tags = getAvailableTags(visibleItems);
       applyDeepLinksFromUrl(tags);
       renderTagChips(tags);
       updateTagChipStates(true);
