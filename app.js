@@ -392,9 +392,62 @@
     return svg;
   }
 
+  function createCopyIcon() {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("width", "15");
+    svg.setAttribute("height", "15");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "2");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    svg.setAttribute("aria-hidden", "true");
+
+    const path1 = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path1.setAttribute("d", "M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71");
+    const path2 = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path2.setAttribute("d", "M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71");
+    svg.appendChild(path1);
+    svg.appendChild(path2);
+    return svg;
+  }
+
+  async function copyItemDeepLink(itemId) {
+    const cleanId = String(itemId || "").trim();
+    const base = `${window.location.origin}${window.location.pathname}`;
+    const deepLink = `${base}?q=${encodeURIComponent(cleanId)}`;
+
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        await navigator.clipboard.writeText(deepLink);
+      } else {
+        throw new Error("Clipboard API unavailable");
+      }
+      showToast(`${cleanId}번 링크 복사됨`);
+    } catch {
+      const temp = document.createElement("textarea");
+      temp.value = deepLink;
+      temp.setAttribute("readonly", "");
+      temp.style.position = "fixed";
+      temp.style.opacity = "0";
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand("copy");
+        showToast(`${cleanId}번 링크 복사됨`);
+      } catch {
+        showToast("링크 복사에 실패했습니다. 주소창에서 직접 복사해 주세요.");
+      } finally {
+        document.body.removeChild(temp);
+      }
+    }
+  }
+
   function createItemCard(item, exactIdMatch) {
-    const card = document.createElement("a");
+    const card = document.createElement("article");
     card.className = "item-card";
+    if (item.pinned) card.classList.add("item-card--pinned");
     if (exactIdMatch) card.classList.add("is-exact-match");
     card.setAttribute("role", "listitem");
 
@@ -403,20 +456,8 @@
     const platformMeta = platformKey ? PLATFORM_CONFIG[platformKey] : null;
     const rawUrl = typeof item.url === "string" ? item.url : "#";
     const placeholder = isPlaceholderUrl(rawUrl);
-    card.href = !placeholder && isSafeHref(rawUrl) ? rawUrl : rawUrl || "#";
 
-    if (!placeholder) {
-      card.target = "_blank";
-      card.rel = item.isAffiliate || platformMeta ? "noopener noreferrer sponsored" : "noopener noreferrer";
-    } else {
-      card.addEventListener("click", (event) => {
-        event.preventDefault();
-        const targetName = platformMeta ? `${platformMeta.label} 제휴` : "제휴";
-        showToast(`샘플 항목입니다. items.json에 실제 ${targetName} 링크를 넣어주세요.`);
-      });
-    }
-
-    // 상단: 번호 + 플랫폼 배지 + 배지 + 업데이트 날짜
+    // 상단: 번호 + 플랫폼 배지 + 배지 + 날짜 + 딥링크 복사 버튼
     const top = document.createElement("div");
     top.className = "item-card__top";
 
@@ -463,15 +504,46 @@
 
     top.appendChild(badges);
 
+    const topRight = document.createElement("div");
+    topRight.className = "item-card__top-right";
+
     if (item.updatedAt) {
       const dateEl = document.createElement("time");
       dateEl.className = "item-card__date";
       dateEl.dateTime = item.updatedAt;
       dateEl.textContent = item.updatedAt;
-      top.appendChild(dateEl);
+      topRight.appendChild(dateEl);
     }
 
-    // 본문: 제목 + 요약
+    const copyBtn = document.createElement("button");
+    copyBtn.type = "button";
+    copyBtn.className = "item-copy-btn";
+    copyBtn.setAttribute("aria-label", `${item.id}번 딥링크 복사`);
+    copyBtn.title = `${item.id}번 링크 복사`;
+    copyBtn.appendChild(createCopyIcon());
+    copyBtn.addEventListener("click", () => {
+      copyItemDeepLink(item.id);
+    });
+    topRight.appendChild(copyBtn);
+
+    top.appendChild(topRight);
+
+    // 클릭 이동 영역 (제목 + 요약 + 태그 + CTA)
+    const bodyLink = document.createElement("a");
+    bodyLink.className = "item-card__body-link";
+    bodyLink.href = !placeholder && isSafeHref(rawUrl) ? rawUrl : rawUrl || "#";
+
+    if (!placeholder) {
+      bodyLink.target = "_blank";
+      bodyLink.rel = item.isAffiliate || platformMeta ? "noopener noreferrer sponsored" : "noopener noreferrer";
+    } else {
+      bodyLink.addEventListener("click", (event) => {
+        event.preventDefault();
+        const targetName = platformMeta ? `${platformMeta.label} 제휴` : "제휴";
+        showToast(`샘플 항목입니다. items.json에 실제 ${targetName} 링크를 넣어주세요.`);
+      });
+    }
+
     const title = document.createElement("h2");
     title.className = "item-card__title";
     title.textContent = item.title || "";
@@ -480,7 +552,6 @@
     summary.className = "item-card__summary";
     summary.textContent = item.summary || "";
 
-    // 하단: 태그 + CTA
     const bottom = document.createElement("div");
     bottom.className = "item-card__bottom";
 
@@ -503,10 +574,12 @@
     bottom.appendChild(tagsWrap);
     bottom.appendChild(cta);
 
+    bodyLink.appendChild(title);
+    bodyLink.appendChild(summary);
+    bodyLink.appendChild(bottom);
+
     card.appendChild(top);
-    card.appendChild(title);
-    card.appendChild(summary);
-    card.appendChild(bottom);
+    card.appendChild(bodyLink);
 
     return card;
   }
@@ -514,6 +587,24 @@
   function getVisibleItems() {
     if (!state.data || !Array.isArray(state.data.items)) return [];
     return state.data.items.filter((item) => item && !item.hidden);
+  }
+
+  function createSectionHeading(label, subText, isAllSection = false) {
+    const heading = document.createElement("div");
+    heading.className = isAllSection ? "section-heading section-heading--all" : "section-heading";
+
+    const titleSpan = document.createElement("span");
+    titleSpan.textContent = label;
+    heading.appendChild(titleSpan);
+
+    if (subText) {
+      const subSpan = document.createElement("span");
+      subSpan.className = "section-heading__sub";
+      subSpan.textContent = subText;
+      heading.appendChild(subSpan);
+    }
+
+    return heading;
   }
 
   function renderItems() {
@@ -539,9 +630,25 @@
 
     dom.emptyState.hidden = true;
     const frag = document.createDocumentFragment();
-    filtered.forEach(({ item, exactIdMatch }) => {
+
+    const pinnedEntries = !isFiltered ? filtered.filter(({ item }) => Boolean(item.pinned)) : [];
+    const normalEntries = !isFiltered ? filtered.filter(({ item }) => !item.pinned) : filtered;
+
+    if (pinnedEntries.length > 0) {
+      frag.appendChild(createSectionHeading("🔥 지금 많이 찾는 픽", `${pinnedEntries.length}개 고정`));
+      pinnedEntries.forEach(({ item, exactIdMatch }) => {
+        frag.appendChild(createItemCard(item, exactIdMatch));
+      });
+
+      if (normalEntries.length > 0) {
+        frag.appendChild(createSectionHeading("전체 상품", `${normalEntries.length}개`, true));
+      }
+    }
+
+    normalEntries.forEach(({ item, exactIdMatch }) => {
       frag.appendChild(createItemCard(item, exactIdMatch));
     });
+
     dom.itemsList.appendChild(frag);
   }
 

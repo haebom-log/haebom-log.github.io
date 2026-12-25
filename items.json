@@ -33,7 +33,7 @@
       "badge": "직접 사용",
       "updatedAt": "2026-12-24",
       "isAffiliate": true,
-      "pinned": false,
+      "pinned": true,
       "ctaLabel": "토스쇼핑에서 보기",
       "url": "#replace-with-toss-link"
     },
