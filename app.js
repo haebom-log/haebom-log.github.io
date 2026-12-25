@@ -1,0 +1,584 @@
+(() => {
+  "use strict";
+
+  const DATA_URL = "./items.json";
+  const DEFAULT_TAGS = ["전체", "책상장비", "추천템", "IT기기", "생활꿀템", "시즌픽"];
+  const PLACEHOLDER_TOKENS = ["#replace-with-coupang-link", "@REPLACE_HANDLE"];
+
+  const state = {
+    data: null,
+    query: "",
+    activeTag: "전체",
+    sortMode: "latest", // "latest" | "id"
+    toastTimer: null,
+  };
+
+  const dom = {
+    banner: document.getElementById("affiliate-banner"),
+    bannerText: document.getElementById("affiliate-notice-text"),
+    logoImg: document.getElementById("profile-logo-img"),
+    logoFallback: document.getElementById("profile-logo-fallback"),
+    brandName: document.getElementById("brand-name"),
+    brandHandle: document.getElementById("brand-handle"),
+    brandBio: document.getElementById("brand-bio"),
+    socialLinksNav: document.getElementById("social-links-nav"),
+    socialThreads: document.getElementById("social-threads"),
+    socialInstagram: document.getElementById("social-instagram"),
+    socialFacebook: document.getElementById("social-facebook"),
+    coreBar: document.getElementById("core-assets-nav"),
+    searchInput: document.getElementById("search-input"),
+    searchClearBtn: document.getElementById("search-clear-btn"),
+    tagChips: document.getElementById("tag-chips"),
+    resultCount: document.getElementById("result-count"),
+    sortToggleBtn: document.getElementById("sort-toggle-btn"),
+    sortToggleLabel: document.getElementById("sort-toggle-label"),
+    itemsList: document.getElementById("items-list"),
+    emptyState: document.getElementById("empty-state"),
+    resetFiltersBtn: document.getElementById("reset-filters-btn"),
+    errorState: document.getElementById("error-state"),
+    errorStateDesc: document.getElementById("error-state-desc"),
+    retryLoadBtn: document.getElementById("retry-load-btn"),
+    footerCopy: document.getElementById("footer-copy"),
+    toast: document.getElementById("toast"),
+  };
+
+  function syncBannerHeight() {
+    if (!dom.banner) return;
+    const h = Math.ceil(dom.banner.getBoundingClientRect().height);
+    document.documentElement.style.setProperty("--banner-height", `${h}px`);
+  }
+
+  function showToast(message) {
+    if (!dom.toast) return;
+    dom.toast.textContent = message;
+    dom.toast.hidden = false;
+    window.clearTimeout(state.toastTimer);
+    state.toastTimer = window.setTimeout(() => {
+      dom.toast.hidden = true;
+    }, 2800);
+  }
+
+  function isPlaceholderUrl(url) {
+    if (!url || typeof url !== "string") return true;
+    return PLACEHOLDER_TOKENS.some((token) => url.includes(token));
+  }
+
+  function isSafeHref(url) {
+    if (!url || typeof url !== "string") return false;
+    if (url.startsWith("#")) return true;
+    try {
+      const parsed = new URL(url, window.location.href);
+      return parsed.protocol === "https:" || parsed.protocol === "http:";
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * 대표 자산 3버튼 바 전용 UTM 부착 (기존 쿼리 파라미터 보존)
+   */
+  function buildCoreAssetUrl(rawUrl, slug) {
+    if (!isSafeHref(rawUrl) || rawUrl.startsWith("#")) return "#";
+    try {
+      const url = new URL(rawUrl);
+      url.searchParams.set("utm_source", "linkhub");
+      url.searchParams.set("utm_medium", "core_bar");
+      url.searchParams.set("utm_campaign", slug || "core");
+      return url.toString();
+    } catch {
+      return rawUrl;
+    }
+  }
+
+  /**
+   * 숫자 검색 정규화: "1", "01", "#1", "1번" -> 1
+   */
+  function parseQueryNumber(query) {
+    const match = query.trim().match(/^#?(\d+)번?$/);
+    return match ? Number.parseInt(match[1], 10) : null;
+  }
+
+  function parseItemIdNumber(id) {
+    const num = Number.parseInt(String(id || "").trim(), 10);
+    return Number.isNaN(num) ? null : num;
+  }
+
+  function setupLogoFallback(logoPath, brandName) {
+    const showSvgFallback = () => {
+      dom.logoImg.setAttribute("hidden", "");
+      dom.logoFallback.removeAttribute("hidden");
+    };
+
+    const showImage = () => {
+      dom.logoImg.removeAttribute("hidden");
+      dom.logoFallback.setAttribute("hidden", "");
+    };
+
+    dom.logoImg.alt = `${brandName} 프로필 로고`;
+    dom.logoImg.addEventListener("error", showSvgFallback, { once: true });
+    dom.logoImg.addEventListener("load", showImage, { once: true });
+
+    if (!logoPath) {
+      showSvgFallback();
+      return;
+    }
+
+    if (dom.logoImg.getAttribute("src") !== logoPath) {
+      dom.logoImg.src = logoPath;
+    }
+
+    if (dom.logoImg.complete) {
+      if (dom.logoImg.naturalWidth === 0) {
+        showSvgFallback();
+      } else {
+        showImage();
+      }
+    }
+  }
+
+  function bindPlaceholderGuard(anchor, label) {
+    anchor.addEventListener("click", (event) => {
+      const href = anchor.getAttribute("href") || "";
+      if (isPlaceholderUrl(href) || href === "#") {
+        event.preventDefault();
+        showToast(`${label} 링크는 items.json에 실제 주소를 넣으면 바로 열립니다.`);
+      }
+    });
+  }
+
+  function renderSiteMeta(site) {
+    const brandName = site.brandName || "해봄로그";
+    document.title = `${brandName} | 통합 링크 허브`;
+
+    if (site.affiliateNotice) {
+      dom.bannerText.textContent = site.affiliateNotice;
+    }
+    dom.brandName.textContent = brandName;
+    const handleText = (site.handle || "").trim();
+    dom.brandHandle.textContent = handleText;
+    dom.brandHandle.hidden = !handleText;
+    dom.brandBio.textContent = site.bio || "";
+    dom.footerCopy.textContent = `© ${new Date().getFullYear()} ${brandName}`;
+
+    setupLogoFallback(site.logoPath, brandName);
+
+    const socials = site.socials || {};
+    const socialEntries = [
+      { el: dom.socialThreads, url: socials.threads, label: "스레드" },
+      { el: dom.socialInstagram, url: socials.instagram, label: "인스타그램" },
+      { el: dom.socialFacebook, url: socials.facebook, label: "페이스북" },
+    ];
+
+    let visibleSocialCount = 0;
+    socialEntries.forEach(({ el, url, label }) => {
+      if (!el) return;
+      const cleanUrl = typeof url === "string" ? url.trim() : "";
+      if (!cleanUrl) {
+        el.hidden = true;
+        return;
+      }
+      el.hidden = false;
+      el.href = isSafeHref(cleanUrl) ? cleanUrl : "#";
+      bindPlaceholderGuard(el, label);
+      visibleSocialCount += 1;
+    });
+
+    if (dom.socialLinksNav) {
+      dom.socialLinksNav.hidden = visibleSocialCount === 0;
+    }
+
+    syncBannerHeight();
+  }
+
+  function renderCoreAssets(coreAssets) {
+    dom.coreBar.textContent = "";
+    const list = Array.isArray(coreAssets) ? coreAssets.filter((a) => a && a.url) : [];
+
+    if (list.length === 0) {
+      dom.coreBar.hidden = true;
+      return;
+    }
+
+    dom.coreBar.hidden = false;
+    list.forEach((asset) => {
+      const link = document.createElement("a");
+      link.className = "core-bar__btn";
+      link.href = buildCoreAssetUrl(asset.url, asset.slug);
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = asset.label || asset.slug || "바로가기";
+      dom.coreBar.appendChild(link);
+    });
+  }
+
+  function getAvailableTags(items) {
+    const tagSet = new Set(DEFAULT_TAGS);
+    items.forEach((item) => {
+      if (Array.isArray(item.tags)) {
+        item.tags.forEach((tag) => {
+          if (tag && typeof tag === "string") tagSet.add(tag.trim());
+        });
+      }
+    });
+    return Array.from(tagSet);
+  }
+
+  function renderTagChips(tags) {
+    dom.tagChips.textContent = "";
+    tags.forEach((tag) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "tag-chip";
+      btn.setAttribute("role", "tab");
+      btn.dataset.tag = tag;
+      btn.textContent = tag === "전체" ? "전체" : `#${tag}`;
+      const isActive = state.activeTag === tag;
+      btn.classList.toggle("is-active", isActive);
+      btn.setAttribute("aria-selected", String(isActive));
+
+      btn.addEventListener("click", () => {
+        state.activeTag = tag;
+        updateTagChipStates();
+        renderItems();
+      });
+
+      dom.tagChips.appendChild(btn);
+    });
+  }
+
+  function updateTagChipStates(scrollIntoView = false) {
+    const buttons = dom.tagChips.querySelectorAll(".tag-chip");
+    buttons.forEach((btn) => {
+      const active = btn.dataset.tag === state.activeTag;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-selected", String(active));
+      if (active && scrollIntoView && typeof btn.scrollIntoView === "function") {
+        btn.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+      }
+    });
+  }
+
+  function sortItems(items) {
+    return [...items].sort((a, b) => {
+      const pinDiff = Number(Boolean(b.pinned)) - Number(Boolean(a.pinned));
+      if (pinDiff !== 0) return pinDiff;
+
+      if (state.sortMode === "id") {
+        const numA = parseItemIdNumber(a.id) ?? Number.MAX_SAFE_INTEGER;
+        const numB = parseItemIdNumber(b.id) ?? Number.MAX_SAFE_INTEGER;
+        return numA - numB;
+      }
+
+      const dateCompare = String(b.updatedAt || "").localeCompare(String(a.updatedAt || ""));
+      if (dateCompare !== 0) return dateCompare;
+
+      const numA = parseItemIdNumber(a.id) ?? Number.MAX_SAFE_INTEGER;
+      const numB = parseItemIdNumber(b.id) ?? Number.MAX_SAFE_INTEGER;
+      return numA - numB;
+    });
+  }
+
+  function filterItems(items) {
+    const q = state.query.trim();
+    const qLower = q.toLowerCase();
+    const qNum = parseQueryNumber(q);
+
+    return items
+      .filter((item) => {
+        if (state.activeTag !== "전체") {
+          const itemTags = Array.isArray(item.tags) ? item.tags : [];
+          if (!itemTags.includes(state.activeTag)) return false;
+        }
+
+        if (!q) return true;
+
+        const itemNum = parseItemIdNumber(item.id);
+        if (qNum !== null && itemNum !== null && qNum === itemNum) {
+          return true;
+        }
+
+        const searchable = [
+          item.id,
+          item.title,
+          item.summary,
+          item.badge,
+          ...(Array.isArray(item.tags) ? item.tags : []),
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase();
+
+        return searchable.includes(qLower);
+      })
+      .map((item) => {
+        const itemNum = parseItemIdNumber(item.id);
+        const exactIdMatch = qNum !== null && itemNum !== null && qNum === itemNum;
+        return { item, exactIdMatch };
+      });
+  }
+
+  function createArrowIcon() {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("width", "14");
+    svg.setAttribute("height", "14");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "2.2");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    svg.setAttribute("aria-hidden", "true");
+
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", "M7 17 17 7M9 7h8v8");
+    svg.appendChild(path);
+    return svg;
+  }
+
+  function createItemCard(item, exactIdMatch) {
+    const card = document.createElement("a");
+    card.className = "item-card";
+    if (exactIdMatch) card.classList.add("is-exact-match");
+    card.setAttribute("role", "listitem");
+
+    // 쿠팡 파트너스 링크(isAffiliate: true)는 임의 UTM을 붙이지 않고 원본 URL 그대로 사용
+    const rawUrl = typeof item.url === "string" ? item.url : "#";
+    const placeholder = isPlaceholderUrl(rawUrl);
+    card.href = !placeholder && isSafeHref(rawUrl) ? rawUrl : "#replace-with-coupang-link";
+
+    if (!placeholder) {
+      card.target = "_blank";
+      card.rel = item.isAffiliate ? "noopener noreferrer sponsored" : "noopener noreferrer";
+    } else {
+      card.addEventListener("click", (event) => {
+        event.preventDefault();
+        showToast("샘플 제휴 항목입니다. items.json에 실제 쿠팡 파트너스 링크를 넣어주세요.");
+      });
+    }
+
+    // 상단: 번호 + 배지 + 업데이트 날짜
+    const top = document.createElement("div");
+    top.className = "item-card__top";
+
+    const badges = document.createElement("div");
+    badges.className = "item-card__badges";
+
+    const idBadge = document.createElement("span");
+    idBadge.className = "item-id";
+    idBadge.textContent = String(item.id || "--");
+    badges.appendChild(idBadge);
+
+    if (item.pinned) {
+      const pinBadge = document.createElement("span");
+      pinBadge.className = "item-badge item-badge--pin";
+      pinBadge.textContent = "고정";
+      badges.appendChild(pinBadge);
+    }
+
+    if (item.badge) {
+      const badgeEl = document.createElement("span");
+      badgeEl.className = "item-badge";
+      badgeEl.textContent = item.badge;
+      badges.appendChild(badgeEl);
+    }
+
+    if (item.isAffiliate) {
+      const affBadge = document.createElement("span");
+      affBadge.className = "item-badge item-badge--affiliate";
+      affBadge.textContent = "제휴 링크";
+      badges.appendChild(affBadge);
+    }
+
+    top.appendChild(badges);
+
+    if (item.updatedAt) {
+      const dateEl = document.createElement("time");
+      dateEl.className = "item-card__date";
+      dateEl.dateTime = item.updatedAt;
+      dateEl.textContent = item.updatedAt;
+      top.appendChild(dateEl);
+    }
+
+    // 본문: 제목 + 요약
+    const title = document.createElement("h2");
+    title.className = "item-card__title";
+    title.textContent = item.title || "";
+
+    const summary = document.createElement("p");
+    summary.className = "item-card__summary";
+    summary.textContent = item.summary || "";
+
+    // 하단: 태그 + CTA
+    const bottom = document.createElement("div");
+    bottom.className = "item-card__bottom";
+
+    const tagsWrap = document.createElement("div");
+    tagsWrap.className = "item-card__tags";
+    if (Array.isArray(item.tags)) {
+      item.tags.forEach((tag) => {
+        const tagEl = document.createElement("span");
+        tagEl.className = "item-tag";
+        tagEl.textContent = `#${tag}`;
+        tagsWrap.appendChild(tagEl);
+      });
+    }
+
+    const cta = document.createElement("span");
+    cta.className = "item-card__cta";
+    cta.textContent = item.ctaLabel || "바로 열기";
+    cta.appendChild(createArrowIcon());
+
+    bottom.appendChild(tagsWrap);
+    bottom.appendChild(cta);
+
+    card.appendChild(top);
+    card.appendChild(title);
+    card.appendChild(summary);
+    card.appendChild(bottom);
+
+    return card;
+  }
+
+  function getVisibleItems() {
+    if (!state.data || !Array.isArray(state.data.items)) return [];
+    return state.data.items.filter((item) => item && !item.hidden);
+  }
+
+  function renderItems() {
+    if (!state.data) return;
+    const allItems = getVisibleItems();
+    const sorted = sortItems(allItems);
+    const filtered = filterItems(sorted);
+
+    dom.itemsList.textContent = "";
+    dom.errorState.hidden = true;
+
+    const isFiltered = Boolean(state.query.trim()) || state.activeTag !== "전체";
+    dom.resultCount.textContent = isFiltered
+      ? `검색 결과 ${filtered.length}개 / 전체 ${allItems.length}개`
+      : `전체 ${allItems.length}개 링크`;
+
+    dom.searchClearBtn.hidden = !state.query.length;
+
+    if (filtered.length === 0) {
+      dom.emptyState.hidden = false;
+      return;
+    }
+
+    dom.emptyState.hidden = true;
+    const frag = document.createDocumentFragment();
+    filtered.forEach(({ item, exactIdMatch }) => {
+      frag.appendChild(createItemCard(item, exactIdMatch));
+    });
+    dom.itemsList.appendChild(frag);
+  }
+
+  function applyDeepLinksFromUrl(availableTags) {
+    const params = new URLSearchParams(window.location.search);
+    const qParam = params.get("q");
+    if (qParam !== null) {
+      state.query = qParam.trim();
+      dom.searchInput.value = state.query;
+    }
+
+    const rawHash = window.location.hash.replace(/^#/, "");
+    if (rawHash.startsWith("tag=")) {
+      let decodedTag = rawHash.slice(4);
+      try {
+        decodedTag = decodeURIComponent(decodedTag);
+      } catch {
+        // 잘못된 인코딩 문자열은 원본 유지
+      }
+      if (availableTags.includes(decodedTag)) {
+        state.activeTag = decodedTag;
+      }
+    }
+  }
+
+  function resetAllFilters() {
+    state.query = "";
+    state.activeTag = "전체";
+    dom.searchInput.value = "";
+    updateTagChipStates();
+    if (window.location.search || window.location.hash) {
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+    renderItems();
+    dom.searchInput.focus();
+  }
+
+  function bindEvents() {
+    dom.searchInput.addEventListener("input", (event) => {
+      state.query = event.target.value;
+      renderItems();
+    });
+
+    dom.searchClearBtn.addEventListener("click", () => {
+      state.query = "";
+      dom.searchInput.value = "";
+      renderItems();
+      dom.searchInput.focus();
+    });
+
+    dom.resetFiltersBtn.addEventListener("click", resetAllFilters);
+
+    dom.sortToggleBtn.addEventListener("click", () => {
+      state.sortMode = state.sortMode === "latest" ? "id" : "latest";
+      dom.sortToggleLabel.textContent = state.sortMode === "latest" ? "최신순" : "번호순";
+      renderItems();
+    });
+
+    dom.retryLoadBtn.addEventListener("click", () => {
+      loadData();
+    });
+
+    window.addEventListener("hashchange", () => {
+      if (!state.data) return;
+      const tags = getAvailableTags(getVisibleItems());
+      applyDeepLinksFromUrl(tags);
+      updateTagChipStates(true);
+      renderItems();
+    });
+
+    window.addEventListener("resize", syncBannerHeight);
+  }
+
+  async function loadData() {
+    dom.errorState.hidden = true;
+    dom.emptyState.hidden = true;
+    dom.resultCount.textContent = "불러오는 중...";
+
+    try {
+      const response = await fetch(DATA_URL, { cache: "no-store" });
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      const data = await response.json();
+      if (!data || !Array.isArray(data.items)) {
+        throw new Error("items.json 형식이 올바르지 않습니다.");
+      }
+
+      state.data = data;
+      renderSiteMeta(data.site || {});
+      renderCoreAssets(data.coreAssets || []);
+
+      const tags = getAvailableTags(getVisibleItems());
+      applyDeepLinksFromUrl(tags);
+      renderTagChips(tags);
+      updateTagChipStates(true);
+      renderItems();
+    } catch (error) {
+      dom.itemsList.textContent = "";
+      dom.resultCount.textContent = "불러오기 실패";
+      dom.errorState.hidden = false;
+      dom.errorStateDesc.textContent =
+        window.location.protocol === "file:"
+          ? "로컬 파일 직접 열기에서는 브라우저 보안 정책으로 JSON 로드가 제한될 수 있습니다. 로컬 서버 또는 GitHub Pages에서 열어 주세요."
+          : `데이터를 불러오지 못했습니다 (${error.message}). 잠시 후 다시 시도해 주세요.`;
+    }
+  }
+
+  syncBannerHeight();
+  bindEvents();
+  loadData();
+})();

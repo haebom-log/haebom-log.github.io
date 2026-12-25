@@ -1,0 +1,91 @@
+{
+  "site": {
+    "brandName": "해봄로그",
+    "handle": "",
+    "bio": "궁금한 건 직접 해봄 · 실사용 템 & 툴 모음",
+    "affiliateNotice": "이 페이지는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.",
+    "logoPath": "./assets/profile-w.png",
+    "socials": {}
+  },
+  "coreAssets": [],
+  "items": [
+    {
+      "id": "01",
+      "title": "[샘플] 야간 작업용 저소음 무선 키보드·마우스",
+      "summary": "밤에 글쓰기·작업할 때 손목 부담과 타건 소음을 줄여 주는 데스크 장비",
+      "category": "pick",
+      "tags": ["책상장비", "추천템"],
+      "badge": "직접 사용",
+      "updatedAt": "2026-12-25",
+      "isAffiliate": true,
+      "pinned": true,
+      "ctaLabel": "쿠팡에서 보기",
+      "url": "#replace-with-coupang-link"
+    },
+    {
+      "id": "02",
+      "title": "[샘플] 눈 편한 모니터 라이트바 (간접 조명)",
+      "summary": "화면 반사 없이 책상 위만 은은하게 밝혀 주는 야간 작업 필수템",
+      "category": "pick",
+      "tags": ["책상장비", "IT기기"],
+      "badge": "직접 사용",
+      "updatedAt": "2026-12-24",
+      "isAffiliate": true,
+      "pinned": false,
+      "ctaLabel": "쿠팡에서 보기",
+      "url": "#replace-with-coupang-link"
+    },
+    {
+      "id": "03",
+      "title": "[샘플] 책상 밑 무타공 선정리 트레이",
+      "summary": "멀티탭과 어댑터를 한 번에 숨겨 책상 아래를 깔끔하게 정리하는 아이템",
+      "category": "pick",
+      "tags": ["책상장비", "생활꿀템"],
+      "badge": "정리 필수",
+      "updatedAt": "2026-12-23",
+      "isAffiliate": true,
+      "pinned": false,
+      "ctaLabel": "쿠팡에서 보기",
+      "url": "#replace-with-coupang-link"
+    },
+    {
+      "id": "04",
+      "title": "[샘플] 겨울·연말 작업실 미니 가습기·보온템",
+      "summary": "난방 틀어 둔 방에서 건조함 없이 집중력 유지할 때 쓰는 시즌 추천템",
+      "category": "pick",
+      "tags": ["시즌픽", "생활꿀템", "추천템"],
+      "badge": "시즌 픽",
+      "updatedAt": "2026-12-22",
+      "isAffiliate": true,
+      "pinned": false,
+      "ctaLabel": "쿠팡에서 보기",
+      "url": "#replace-with-coupang-link"
+    },
+    {
+      "id": "05",
+      "title": "[샘플] 노트북·폰 동시 고속 멀티 충전기",
+      "summary": "어댑터 여러 개 챙길 필요 없이 하나로 끝내는 컴팩트 고속 충전기",
+      "category": "pick",
+      "tags": ["IT기기", "추천템"],
+      "badge": "실사용",
+      "updatedAt": "2026-12-21",
+      "isAffiliate": true,
+      "pinned": false,
+      "ctaLabel": "쿠팡에서 보기",
+      "url": "#replace-with-coupang-link"
+    },
+    {
+      "id": "06",
+      "title": "[샘플] 각도 조절 알루미늄 노트북 거치대",
+      "summary": "거북목 줄여 주고 타이핑할 때 흔들림 적은 튼튼한 데스크 거치대",
+      "category": "pick",
+      "tags": ["책상장비", "IT기기", "추천템"],
+      "badge": "직접 사용",
+      "updatedAt": "2026-12-20",
+      "isAffiliate": true,
+      "pinned": false,
+      "ctaLabel": "쿠팡에서 보기",
+      "url": "#replace-with-coupang-link"
+    }
+  ]
+}
