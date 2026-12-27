@@ -47,6 +47,9 @@
     socialThreads: document.getElementById("social-threads"),
     socialInstagram: document.getElementById("social-instagram"),
     socialFacebook: document.getElementById("social-facebook"),
+    updateBar: document.getElementById("update-bar"),
+    updateBarText: document.getElementById("update-bar-text"),
+    updateBarCount: document.getElementById("update-bar-count"),
     coreBar: document.getElementById("core-assets-nav"),
     searchInput: document.getElementById("search-input"),
     searchClearBtn: document.getElementById("search-clear-btn"),
@@ -275,15 +278,52 @@
     return Array.from(tagSet);
   }
 
-  function renderTagChips(tags) {
+  function renderUpdateBar(site, visibleItems) {
+    if (!dom.updateBar) return;
+    const lastUpdated = (site.lastUpdated || "").trim();
+    const updateSummary = (site.updateSummary || "가격·배송 직접 체크").trim();
+
+    if (!lastUpdated && visibleItems.length === 0) {
+      dom.updateBar.hidden = true;
+      return;
+    }
+
+    dom.updateBar.hidden = false;
+    dom.updateBarText.textContent = lastUpdated
+      ? `${lastUpdated} · ${updateSummary}`
+      : updateSummary;
+    dom.updateBarCount.textContent = `등록 상품 ${visibleItems.length}개`;
+  }
+
+  function renderTagChips(tags, visibleItems) {
     dom.tagChips.textContent = "";
+    const tagCounts = new Map();
+    tagCounts.set("전체", visibleItems.length);
+    visibleItems.forEach((item) => {
+      if (Array.isArray(item.tags)) {
+        item.tags.forEach((t) => {
+          const clean = String(t || "").trim();
+          if (clean) tagCounts.set(clean, (tagCounts.get(clean) || 0) + 1);
+        });
+      }
+    });
+
     tags.forEach((tag) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "tag-chip";
       btn.setAttribute("role", "tab");
       btn.dataset.tag = tag;
-      btn.textContent = tag === "전체" ? "전체" : `#${tag}`;
+
+      const labelSpan = document.createElement("span");
+      labelSpan.textContent = tag === "전체" ? "전체" : `#${tag}`;
+      btn.appendChild(labelSpan);
+
+      const countSpan = document.createElement("span");
+      countSpan.className = "tag-chip__count";
+      countSpan.textContent = String(tagCounts.get(tag) || 0);
+      btn.appendChild(countSpan);
+
       const isActive = state.activeTag === tag;
       btn.classList.toggle("is-active", isActive);
       btn.setAttribute("aria-selected", String(isActive));
@@ -356,6 +396,9 @@
           item.id,
           item.title,
           item.summary,
+          item.checkNote,
+          item.benefitBadge,
+          item.priceInfo,
           item.badge,
           platformKey,
           platformLabel,
@@ -444,10 +487,34 @@
     }
   }
 
-  function createItemCard(item, exactIdMatch) {
+  function getDeadlineBadge(deadlineStr) {
+    if (!deadlineStr || typeof deadlineStr !== "string") return null;
+    const match = deadlineStr.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!match) return null;
+
+    const target = new Date(
+      Number.parseInt(match[1], 10),
+      Number.parseInt(match[2], 10) - 1,
+      Number.parseInt(match[3], 10)
+    );
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const diffDays = Math.round((target.getTime() - today.getTime()) / 86400000);
+
+    if (diffDays > 0) {
+      return { text: `D-${diffDays}`, ended: false };
+    }
+    if (diffDays === 0) {
+      return { text: "오늘 마감", ended: false };
+    }
+    return { text: "마감 확인", ended: true };
+  }
+
+  function createItemCard(item, exactIdMatch, isHeroPick = false) {
     const card = document.createElement("article");
     card.className = "item-card";
     if (item.pinned) card.classList.add("item-card--pinned");
+    if (isHeroPick) card.classList.add("item-card--hero");
     if (exactIdMatch) card.classList.add("is-exact-match");
     card.setAttribute("role", "listitem");
 
@@ -457,7 +524,7 @@
     const rawUrl = typeof item.url === "string" ? item.url : "#";
     const placeholder = isPlaceholderUrl(rawUrl);
 
-    // 상단: 번호 + 플랫폼 배지 + 배지 + 날짜 + 딥링크 복사 버튼
+    // 1줄: 번호 + 플랫폼 배지 + 히어로/고정 + 확인 날짜 + 마감 칩 + 링크 복사 버튼
     const top = document.createElement("div");
     top.className = "item-card__top";
 
@@ -476,18 +543,33 @@
       badges.appendChild(platformBadge);
     }
 
-    if (item.pinned) {
+    if (isHeroPick) {
+      const heroBadge = document.createElement("span");
+      heroBadge.className = "item-badge item-badge--hero";
+      heroBadge.textContent = "⭐ 오늘의 1픽";
+      badges.appendChild(heroBadge);
+    } else if (item.pinned) {
       const pinBadge = document.createElement("span");
       pinBadge.className = "item-badge item-badge--pin";
       pinBadge.textContent = "고정";
       badges.appendChild(pinBadge);
     }
 
-    if (item.badge) {
-      const badgeEl = document.createElement("span");
-      badgeEl.className = "item-badge";
-      badgeEl.textContent = item.badge;
-      badges.appendChild(badgeEl);
+    if (item.checkedAt) {
+      const checkedBadge = document.createElement("span");
+      checkedBadge.className = "item-badge item-badge--checked";
+      checkedBadge.textContent = `${item.checkedAt} 확인`;
+      badges.appendChild(checkedBadge);
+    }
+
+    const deadlineInfo = getDeadlineBadge(item.deadline);
+    if (deadlineInfo) {
+      const dlBadge = document.createElement("span");
+      dlBadge.className = deadlineInfo.ended
+        ? "item-badge item-badge--deadline-ended"
+        : "item-badge item-badge--deadline";
+      dlBadge.textContent = deadlineInfo.text;
+      badges.appendChild(dlBadge);
     }
 
     if (item.isAffiliate && !platformMeta) {
@@ -495,25 +577,12 @@
       affBadge.className = "item-badge item-badge--affiliate";
       affBadge.textContent = "제휴 링크";
       badges.appendChild(affBadge);
-    } else if (item.isAffiliate && platformMeta) {
-      const affBadge = document.createElement("span");
-      affBadge.className = "item-badge item-badge--affiliate";
-      affBadge.textContent = "제휴";
-      badges.appendChild(affBadge);
     }
 
     top.appendChild(badges);
 
     const topRight = document.createElement("div");
     topRight.className = "item-card__top-right";
-
-    if (item.updatedAt) {
-      const dateEl = document.createElement("time");
-      dateEl.className = "item-card__date";
-      dateEl.dateTime = item.updatedAt;
-      dateEl.textContent = item.updatedAt;
-      topRight.appendChild(dateEl);
-    }
 
     const copyBtn = document.createElement("button");
     copyBtn.type = "button";
@@ -528,7 +597,7 @@
 
     top.appendChild(topRight);
 
-    // 클릭 이동 영역 (제목 + 요약 + 태그 + CTA)
+    // 클릭 이동 영역 (2~4줄: 선택 썸네일 + 상품명 + 가격/혜택 칩 + 솔직 체크 한 줄 + 태그/CTA)
     const bodyLink = document.createElement("a");
     bodyLink.className = "item-card__body-link";
     bodyLink.href = !placeholder && isSafeHref(rawUrl) ? rawUrl : rawUrl || "#";
@@ -544,14 +613,77 @@
       });
     }
 
+    const mainRow = document.createElement("div");
+    mainRow.className = "item-card__main-row";
+
+    if (item.image && typeof item.image === "string") {
+      const thumbWrap = document.createElement("div");
+      thumbWrap.className = "item-card__thumb";
+      const thumbImg = document.createElement("img");
+      thumbImg.src = item.image;
+      thumbImg.alt = item.title || "상품 이미지";
+      thumbImg.loading = "lazy";
+      thumbImg.addEventListener("error", () => {
+        thumbWrap.hidden = true;
+      }, { once: true });
+      thumbWrap.appendChild(thumbImg);
+      mainRow.appendChild(thumbWrap);
+    }
+
+    const contentCol = document.createElement("div");
+    contentCol.className = "item-card__content";
+
+    // 2줄: 상품명 (최대 2줄)
     const title = document.createElement("h2");
     title.className = "item-card__title";
     title.textContent = item.title || "";
+    contentCol.appendChild(title);
 
-    const summary = document.createElement("p");
-    summary.className = "item-card__summary";
-    summary.textContent = item.summary || "";
+    // 3줄-A: 혜택/가격 칩 1줄
+    const hasDealRow = Boolean(item.benefitBadge || item.priceInfo || item.badge);
+    if (hasDealRow) {
+      const dealRow = document.createElement("div");
+      dealRow.className = "item-card__deal-row";
 
+      if (item.benefitBadge) {
+        const benefitEl = document.createElement("span");
+        benefitEl.className = "item-benefit-chip";
+        benefitEl.textContent = item.benefitBadge;
+        dealRow.appendChild(benefitEl);
+      } else if (item.badge) {
+        const badgeEl = document.createElement("span");
+        badgeEl.className = "item-benefit-chip";
+        badgeEl.textContent = item.badge;
+        dealRow.appendChild(badgeEl);
+      }
+
+      if (item.priceInfo) {
+        const priceEl = document.createElement("span");
+        priceEl.className = "item-price-text";
+        priceEl.textContent = item.priceInfo;
+        dealRow.appendChild(priceEl);
+
+        const noteEl = document.createElement("span");
+        noteEl.className = "item-price-note";
+        noteEl.textContent = "변동 가능";
+        dealRow.appendChild(noteEl);
+      }
+
+      contentCol.appendChild(dealRow);
+    }
+
+    // 3줄-B: 솔직 체크 한 줄 (checkNote 우선, 없으면 summary)
+    const checkText = (item.checkNote || item.summary || "").trim();
+    if (checkText) {
+      const checkEl = document.createElement("p");
+      checkEl.className = "item-card__check";
+      checkEl.textContent = checkText;
+      contentCol.appendChild(checkEl);
+    }
+
+    mainRow.appendChild(contentCol);
+
+    // 4줄: 태그 + 메인 CTA
     const bottom = document.createElement("div");
     bottom.className = "item-card__bottom";
 
@@ -568,14 +700,13 @@
 
     const cta = document.createElement("span");
     cta.className = "item-card__cta";
-    cta.textContent = item.ctaLabel || (platformMeta ? platformMeta.cta : "바로 열기");
+    cta.textContent = item.ctaLabel || (platformMeta ? platformMeta.cta : "상품 확인");
     cta.appendChild(createArrowIcon());
 
     bottom.appendChild(tagsWrap);
     bottom.appendChild(cta);
 
-    bodyLink.appendChild(title);
-    bodyLink.appendChild(summary);
+    bodyLink.appendChild(mainRow);
     bodyLink.appendChild(bottom);
 
     card.appendChild(top);
@@ -636,8 +767,8 @@
 
     if (pinnedEntries.length > 0) {
       frag.appendChild(createSectionHeading("🔥 지금 많이 찾는 픽", `${pinnedEntries.length}개 고정`));
-      pinnedEntries.forEach(({ item, exactIdMatch }) => {
-        frag.appendChild(createItemCard(item, exactIdMatch));
+      pinnedEntries.forEach(({ item, exactIdMatch }, idx) => {
+        frag.appendChild(createItemCard(item, exactIdMatch, idx === 0));
       });
 
       if (normalEntries.length > 0) {
@@ -646,7 +777,7 @@
     }
 
     normalEntries.forEach(({ item, exactIdMatch }) => {
-      frag.appendChild(createItemCard(item, exactIdMatch));
+      frag.appendChild(createItemCard(item, exactIdMatch, false));
     });
 
     dom.itemsList.appendChild(frag);
@@ -741,11 +872,12 @@
       const visibleItems = getVisibleItems();
       renderSiteMeta(data.site || {});
       renderAffiliateBanner(data.site || {}, visibleItems);
+      renderUpdateBar(data.site || {}, visibleItems);
       renderCoreAssets(data.coreAssets || []);
 
       const tags = getAvailableTags(visibleItems);
       applyDeepLinksFromUrl(tags);
-      renderTagChips(tags);
+      renderTagChips(tags, visibleItems);
       updateTagChipStates(true);
       renderItems();
     } catch (error) {

@@ -107,6 +107,12 @@
       </nav>
     </header>
 
+    <!-- 2.5 상단 업데이트 기준일 & 요약 바 -->
+    <div id="update-bar" class="update-bar" role="status" aria-live="polite" hidden>
+      <span id="update-bar-text" class="update-bar__text"></span>
+      <span id="update-bar-count" class="update-bar__count"></span>
+    </div>
+
     <!-- 3. 대표 자산 3버튼 바 (coreAssets가 비어 있으면 자동 숨김) -->
     <nav id="core-assets-nav" class="core-bar" aria-label="대표 자산 바로가기" hidden></nav>
 
@@ -170,6 +176,25 @@
         <p id="error-state-desc" class="status-panel__desc">잠시 후 다시 시도해 주세요.</p>
         <button id="retry-load-btn" class="status-panel__btn" type="button">다시 시도</button>
       </div>
+
+      <!-- 하단 신뢰 FAQ 아코디언 -->
+      <section class="faq-section" aria-labelledby="faq-heading">
+        <h2 id="faq-heading" class="faq-section__title">자주 묻는 질문</h2>
+        <div class="faq-list">
+          <details class="faq-item">
+            <summary class="faq-item__q">제휴 링크로 사면 제가 더 비싸게 내나요?</summary>
+            <p class="faq-item__a">아니요! 결제 금액·배송·환불 조건은 일반 접속과 완전히 동일하고, 판매처가 저희에게 일정액의 수수료를 지급합니다.</p>
+          </details>
+          <details class="faq-item">
+            <summary class="faq-item__q">가격이나 옵션이 달라 보이는 이유는?</summary>
+            <p class="faq-item__a">각 카드에 적힌 확인 날짜 기준 정보라 판매자가 수시로 바꿀 수 있습니다. 최종 금액과 도착일은 결제 화면에서 꼭 확인해 주세요.</p>
+          </details>
+          <details class="faq-item">
+            <summary class="faq-item__q">상품은 어떤 기준으로 고르나요?</summary>
+            <p class="faq-item__a">리뷰, 배송 조건, 구성 대비 가성비와 실사용 포인트를 직접 살펴본 뒤 정리합니다.</p>
+          </details>
+        </div>
+      </section>
     </main>
 
     <footer class="site-footer">

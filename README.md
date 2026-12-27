@@ -12,23 +12,28 @@ GitHub 웹/모바일 앱 또는 PC에서 `items.json`의 `items` 배열에 아�
 ```json
 {
   "id": "07",
-  "title": "상품명 (가격 하드코딩 금지 — 핵심 특징 위주)",
-  "summary": "직접 써 보고 추천하는 이유 한 줄 (40자 내외)",
+  "title": "상품명 (최대 2줄 권장 · 가격 하드코딩 금지)",
+  "checkNote": "직접 써 보고 추천하는 핵심 이유 1줄 (30자 내외)",
+  "benefitBadge": "무료배송",
+  "priceInfo": "쿠팡 실결제가 확인",
+  "checkedAt": "12/27",
+  "deadline": "2026-12-28",
+  "image": "./assets/items/07.jpg",
   "category": "pick",
   "platform": "coupang",
   "tags": ["책상장비", "추천템"],
-  "badge": "직접 사용",
-  "updatedAt": "2026-12-26",
+  "updatedAt": "2026-12-27",
   "isAffiliate": true,
   "pinned": false,
-  "ctaLabel": "쿠팡에서 보기",
+  "ctaLabel": "상품 확인",
   "url": "https://link.coupang.com/a/실제_단축링크"
 }
 ```
 
 ### 주요 필드 규칙
 - **`id` (번호 영구 고정!)**: 한 번 부여한 번호(`01`, `12`...)는 **절대 변경하지 마세요.** 과거 스레드 글의 `"프로필 링크 12번"` 유입이 계속 살아 있어야 합니다.
-- **`pinned: true`**: 반응이 좋은 핵심 상품 **2~3개**에 설정하면 최상단 **`🔥 지금 많이 찾는 픽`** 영역에 고정됩니다.
+- **`pinned: true`**: 반응이 좋은 핵심 상품 **2~3개**에 설정하면 최상단 **`🔥 지금 많이 찾는 픽`** 영역에 고정되며, **가장 첫 1개는 `⭐ 오늘의 1픽` 히어로 카드**로 강조됩니다.
+- **선택 필드** (`checkNote`, `benefitBadge`, `priceInfo`, `checkedAt`, `deadline`, `image`): 필요한 것만 채우면 됩니다. `image`가 없거나 깨져도 텍스트 카드로 자연스럽게 표시되고, `deadline`은 `D-1` / `오늘 마감` / `마감 확인`으로 자동 계산됩니다.
 - **`platform`**: `"coupang"`(쿠팡) · `"toss"`(토스쇼핑) · `"naver"`(네이버) 중 선택.
   - 현재 공개된 목록에 들어 있는 플랫폼만 자동 감지해 상단 대가성 고지 배너에 공식 권장 문구를 자동 조합합니다.
   - 3사 모두 **원본 단축 링크(`link.coupang.com`, `toss.im/_m/...`, `naver.me/...`) 그대로** 넣으세요. (타사 단축 URL·임의 UTM·리다이렉트 금지)
