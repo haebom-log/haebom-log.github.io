@@ -59,6 +59,7 @@
     updateBarText: document.getElementById("update-bar-text"),
     updateBarCount: document.getElementById("update-bar-count"),
     freeToolSection: document.getElementById("free-tool-section"),
+    alwaysDealSection: document.getElementById("always-deal-section"),
     coreBar: document.getElementById("core-assets-nav"),
     searchInput: document.getElementById("search-input"),
     searchClearBtn: document.getElementById("search-clear-btn"),
@@ -400,8 +401,72 @@
     syncBannerHeight();
   }
 
+  function isTopBannerItem(item) {
+    return Boolean(item && item.placement === "top-banner");
+  }
+
+  function renderAlwaysDealSection(bannerItems, isFiltered) {
+    if (!dom.alwaysDealSection) return;
+    dom.alwaysDealSection.textContent = "";
+
+    if (isFiltered || !Array.isArray(bannerItems) || bannerItems.length === 0) {
+      dom.alwaysDealSection.hidden = true;
+      return;
+    }
+
+    const frag = document.createDocumentFragment();
+    bannerItems.forEach((item) => {
+      const link = document.createElement("a");
+      link.className = "always-deal-card";
+      const rawUrl = typeof item.url === "string" ? item.url.trim() : "#";
+      link.href = isSafeHref(rawUrl) ? rawUrl : "#";
+      link.target = "_blank";
+      link.rel = "noopener sponsored";
+
+      const main = document.createElement("div");
+      main.className = "always-deal-card__main";
+
+      const head = document.createElement("div");
+      head.className = "always-deal-card__head";
+
+      const badge = document.createElement("span");
+      badge.className = "always-deal-badge";
+      badge.textContent = "상시 특가 · 제휴";
+      head.appendChild(badge);
+
+      const title = document.createElement("span");
+      title.className = "always-deal-card__title";
+      title.textContent = item.title || "";
+      head.appendChild(title);
+
+      main.appendChild(head);
+
+      const descText = (item.summary || item.checkNote || "").trim();
+      if (descText) {
+        const desc = document.createElement("p");
+        desc.className = "always-deal-card__desc";
+        desc.textContent = descText;
+        main.appendChild(desc);
+      }
+
+      const cta = document.createElement("span");
+      cta.className = "always-deal-card__cta";
+      cta.setAttribute("aria-hidden", "true");
+      cta.textContent = "바로가기 →";
+
+      link.appendChild(main);
+      link.appendChild(cta);
+      frag.appendChild(link);
+    });
+
+    dom.alwaysDealSection.appendChild(frag);
+    dom.alwaysDealSection.hidden = false;
+  }
+
   function renderUpdateBar(site, pool) {
     if (!dom.updateBar) return;
+    const bannerCount = pool.filter(isTopBannerItem).length;
+    const pickCount = pool.length - bannerCount;
     let lastUpdated = (site.lastUpdated || "").trim();
 
     if (!lastUpdated && pool.length > 0) {
@@ -425,7 +490,10 @@
     dom.updateBarText.textContent = lastUpdated
       ? `${lastUpdated} · ${updateSummary}`
       : updateSummary;
-    dom.updateBarCount.textContent = `등록 픽 ${pool.length}개`;
+    dom.updateBarCount.textContent =
+      bannerCount > 0
+        ? `등록 픽 ${pickCount}개 · 상시 특가 ${bannerCount}개`
+        : `등록 픽 ${pickCount}개`;
   }
 
   function renderCoreAssets(coreAssets) {
@@ -1088,12 +1156,15 @@
 
   function renderAll() {
     if (!state.data) return;
-    const pool = state.pool;
+    const allPool = state.pool;
+    const bannerItems = allPool.filter(isTopBannerItem);
+    const pool = allPool.filter((it) => !isTopBannerItem(it));
     const isFiltered = Boolean(state.query.trim()) || state.activeTag !== "전체";
 
     if (dom.freeToolSection) {
       dom.freeToolSection.hidden = isFiltered;
     }
+    renderAlwaysDealSection(bannerItems, isFiltered);
 
     dom.skeleton.hidden = true;
     dom.errorState.hidden = true;
@@ -1228,7 +1299,7 @@
 
     window.addEventListener("hashchange", () => {
       if (!state.data) return;
-      const tagEntries = getAvailableTags(state.pool);
+      const tagEntries = getAvailableTags(state.pool.filter((it) => !isTopBannerItem(it)));
       applyDeepLinksFromUrl(tagEntries);
       updateTagChipStates(true);
       renderAll();
@@ -1269,7 +1340,7 @@
       renderUpdateBar(site, pool);
       renderCoreAssets(data.coreAssets || []);
 
-      const tagEntries = getAvailableTags(pool);
+      const tagEntries = getAvailableTags(pool.filter((it) => !isTopBannerItem(it)));
       applyDeepLinksFromUrl(tagEntries);
       renderTagChips(tagEntries);
       updateTagChipStates(true);

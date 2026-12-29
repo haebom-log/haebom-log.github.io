@@ -137,7 +137,8 @@
       "pinned": false,
       "ctaLabel": "토스쇼핑에서 보기",
       "url": "https://toss.shopping/_m/ZT9872le",
-      "widgetHtml": ""
+      "widgetHtml": "",
+      "placement": "top-banner"
     }
   ]
 }
