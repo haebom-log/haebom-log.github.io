@@ -120,21 +120,24 @@
     },
     {
       "id": "06",
-      "title": "[샘플] 각도 조절 알루미늄 노트북 거치대",
-      "summary": "거북목 줄여 주고 타이핑할 때 흔들림 적은 튼튼한 데스크 거치대",
-      "checkNote": "힌지 장력 탄탄해서 타이핑 흔들림 적음",
-      "checkedAt": "12/27",
-      "image": "",
-      "imageAlt": "각도 조절 알루미늄 노트북 거치대 샘플 이미지",
+      "title": "토스쇼핑 최저가보상관 특가 모음",
+      "summary": "최저가가 아니면 10배로 보상하는 토스쇼핑 상시 특가 페이지 (생필품·간식·디지털 소품)",
+      "checkNote": "보상 기준·대상 상품은 토스 앱 내 안내 조건 확인 권장 (개별 품절 걱정 없는 지면 링크)",
+      "benefitBadge": "상시 특가",
+      "priceInfo": "토스 앱 내 확인",
+      "checkedAt": "12/30",
+      "image": "./assets/items/06-toss-lowest.png",
+      "imageAlt": "토스쇼핑 최저가보상관 10배 보상 혜택 요약 카드",
       "category": "pick",
-      "platform": "naver",
-      "tags": ["책상장비", "IT기기", "추천템"],
-      "badge": "직접 사용",
-      "updatedAt": "2026-12-24",
+      "platform": "toss",
+      "tags": ["생활특가", "추천템", "토스쇼핑"],
+      "badge": "토스 특가",
+      "updatedAt": "2026-12-30",
       "isAffiliate": true,
       "pinned": false,
-      "ctaLabel": "네이버에서 보기",
-      "url": "#replace-with-naver-link"
+      "ctaLabel": "토스쇼핑에서 보기",
+      "url": "https://toss.shopping/_m/ZT9872le",
+      "widgetHtml": ""
     }
   ]
 }
