@@ -1461,15 +1461,15 @@
         blocks: buildTemplate('월 100만원 부업 & 건강', [
           {
             title: '콘텐츠 발행',
-            items: ['주 3회 스레드 글쓰기', '주 1회 블로그 정리', '소재 메모 1일 3개', '반응 좋은 글 분석', '월말 성과 회고', '썸네일 템플릿 통일', '발행 시간 고정', '댓글 소통 10분']
+            items: ['주 3회 스레드 글쓰기', '주 1회 블로그 정리', '소재 메모 하루 3개', '반응 좋은 글 분석', '월말 성과 회고', '썸네일 스타일 통일', '발행 시간 고정', '댓글 소통 10분']
           },
           {
             title: '수익화 구조',
-            items: ['링크 허브 운영', '실사용 템 추천 정리', '디지털 템플릿 출시', '제휴 링크 월간 점검', '전환율 높은 주제 파악', '월 수익 정산표 작성', '재방문 무료 도구 제작', '이메일·구독자 모으기']
+            items: ['링크 허브 운영', '실사용 템 추천 정리', '디지털 템플릿 출시', '제휴 링크 월간 점검', '전환 높은 주제 파악', '월 수익 정산표 작성', '무료 웹도구 제작', '구독자 리스트 모으기']
           },
           {
             title: '본업 효율화',
-            items: ['오전 핵심업무 2시간', '반복 업무 AI 자동화', '회의록 5분 요약', '칼퇴 루틴 만들기', '업무 체크리스트화', '불필요한 야근 줄이기', '문서 템플릿 정리', '주간 업무 미리 계획']
+            items: ['오전 핵심업무 2시간', '반복 업무 AI 자동화', '회의록 5분 요약', '칼퇴 루틴 만들기', '업무 체크리스트화', '불필요 야근 줄이기', '문서 템플릿 정리', '주간 업무 미리 계획']
           },
           {
             title: '체력 · 건강',
@@ -1481,11 +1481,11 @@
           },
           {
             title: 'AI · 스킬업',
-            items: ['매일 AI 툴 15분 실습', '업무 프롬프트 모음', '월 2권 실용서 독서', '배운 내용 1줄 요약', '노코드 웹앱 1개 제작', '데이터 기본기 익히기', '유료 강의 완강 2개', '트렌드 뉴스레터 구독']
+            items: ['매일 AI 15분 실습', '업무 프롬프트 모음', '월 2권 실용서 독서', '배운 내용 1줄 요약', '노코드 웹앱 1개 제작', '데이터 기본기 익히기', '유료 강의 완강 2개', '트렌드 뉴스레터 구독']
           },
           {
             title: '시간 관리',
-            items: ['기상 후 30분 몰입', '출퇴근길 인풋 시간', '유튜브 쇼츠 20분 제한', '일요일 주간 계획', '투두 3개만 집중', '알림 최소화 설정', '주말 오전 2시간 작업', '월간 목표표 점검']
+            items: ['기상 후 30분 몰입', '출퇴근길 인풋 시간', '쇼츠 하루 20분 제한', '일요일 주간 계획', '투두 3개만 집중', '알림 최소화 설정', '주말 오전 2시간 작업', '월간 목표표 점검']
           },
           {
             title: '휴식 · 관계',
@@ -2071,43 +2071,63 @@
       ctx.closePath();
     }
 
-    function wrapTextLines(ctx, rawText, maxWidth, maxLines) {
+    function wrapTextLines(ctx, rawText, maxWidth, maxLines, wordOnly = false) {
       const cleaned = rawText.replace(/\r/g, '').trim();
       if (!cleaned) return [];
 
-      // Split by explicit newlines first
       const paragraphs = cleaned.split('\n').map((p) => p.trim()).filter(Boolean);
       const lines = [];
 
       const splitSegment = (seg) => {
         if (ctx.measureText(seg).width <= maxWidth) return [seg];
 
-        // Try word-based wrap first for natural Korean spacing
+        // Word-boundary wrap (preserves Korean words & number+unit tokens like 50%, 30분, 24시간, ETF)
         const words = seg.split(/\s+/).filter(Boolean);
         if (words.length > 1) {
-          const wordLines = [];
-          let current = words[0];
-          let wordFitOk = ctx.measureText(current).width <= maxWidth;
-
-          for (let i = 1; i < words.length && wordFitOk; i++) {
-            const candidate = `${current} ${words[i]}`;
-            if (ctx.measureText(candidate).width <= maxWidth) {
-              current = candidate;
-            } else {
-              wordLines.push(current);
-              current = words[i];
-              if (ctx.measureText(current).width > maxWidth) {
-                wordFitOk = false;
+          if (maxLines === 2) {
+            let bestPair = null;
+            let bestMaxW = Infinity;
+            for (let k = 1; k < words.length; k++) {
+              const l1 = words.slice(0, k).join(' ');
+              const l2 = words.slice(k).join(' ');
+              const w1 = ctx.measureText(l1).width;
+              const w2 = ctx.measureText(l2).width;
+              if (w1 <= maxWidth && w2 <= maxWidth) {
+                const m = Math.max(w1, w2);
+                if (m < bestMaxW) {
+                  bestMaxW = m;
+                  bestPair = [l1, l2];
+                }
               }
             }
-          }
-          if (wordFitOk) {
-            wordLines.push(current);
-            if (wordLines.length <= maxLines) return wordLines;
+            if (bestPair) return bestPair;
+          } else {
+            const wordLines = [];
+            let current = words[0];
+            let wordFitOk = ctx.measureText(current).width <= maxWidth;
+
+            for (let i = 1; i < words.length && wordFitOk; i++) {
+              const candidate = `${current} ${words[i]}`;
+              if (ctx.measureText(candidate).width <= maxWidth) {
+                current = candidate;
+              } else {
+                wordLines.push(current);
+                current = words[i];
+                if (ctx.measureText(current).width > maxWidth) {
+                  wordFitOk = false;
+                }
+              }
+            }
+            if (wordFitOk) {
+              wordLines.push(current);
+              if (wordLines.length <= maxLines) return wordLines;
+            }
           }
         }
 
-        // Fallback: balanced character wrap
+        if (wordOnly) return null;
+
+        // Fallback: balanced character wrap (only used if a single unbroken token cannot fit at minFont)
         const chars = Array.from(seg);
         const charLines = [];
         let buf = '';
@@ -2126,6 +2146,7 @@
 
       for (const p of paragraphs) {
         const segLines = splitSegment(p);
+        if (!segLines) return null;
         for (const l of segLines) {
           lines.push(l);
         }
@@ -2146,17 +2167,19 @@
       } = options;
 
       const fontFamily = '"Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
-      const padX = Math.max(4, w * 0.085);
-      const padY = Math.max(4, h * 0.085);
+      const padX = Math.max(4, w * 0.08);
+      const padY = Math.max(4, h * 0.08);
       const maxWidth = w - padX * 2;
       const maxHeight = h - padY * 2;
 
       let chosenSize = minFont;
       let chosenLines = [];
 
+      // Pass 1: Strict word-boundary wrap first (shrink font before ever breaking inside a word/unit)
       for (let size = maxFont; size >= minFont; size -= 1) {
         ctx.font = `${weight} ${size}px ${fontFamily}`;
-        const lines = wrapTextLines(ctx, trimmed, maxWidth, maxLines);
+        const lines = wrapTextLines(ctx, trimmed, maxWidth, maxLines, true);
+        if (!lines) continue;
         const lineHeight = size * 1.24;
         const totalHeight = lines.length * lineHeight;
         const allFitWidth = lines.every((line) => ctx.measureText(line).width <= maxWidth + 0.5);
@@ -2168,9 +2191,26 @@
         }
       }
 
+      // Pass 2: Fallback character wrap only if word-boundary wrap could not fit even at minFont
+      if (chosenLines.length === 0) {
+        for (let size = maxFont; size >= minFont; size -= 1) {
+          ctx.font = `${weight} ${size}px ${fontFamily}`;
+          const lines = wrapTextLines(ctx, trimmed, maxWidth, maxLines, false);
+          const lineHeight = size * 1.24;
+          const totalHeight = lines.length * lineHeight;
+          const allFitWidth = lines.every((line) => ctx.measureText(line).width <= maxWidth + 0.5);
+
+          if (lines.length <= maxLines && totalHeight <= maxHeight && allFitWidth) {
+            chosenSize = size;
+            chosenLines = lines;
+            break;
+          }
+        }
+      }
+
       if (chosenLines.length === 0) {
         ctx.font = `${weight} ${minFont}px ${fontFamily}`;
-        const rawLines = wrapTextLines(ctx, trimmed, maxWidth, maxLines);
+        const rawLines = wrapTextLines(ctx, trimmed, maxWidth, maxLines, false) || [trimmed];
         chosenSize = minFont;
         chosenLines = rawLines.slice(0, maxLines);
         if (rawLines.length > maxLines) {

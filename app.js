@@ -58,6 +58,7 @@
     updateBar: document.getElementById("update-bar"),
     updateBarText: document.getElementById("update-bar-text"),
     updateBarCount: document.getElementById("update-bar-count"),
+    freeToolSection: document.getElementById("free-tool-section"),
     coreBar: document.getElementById("core-assets-nav"),
     searchInput: document.getElementById("search-input"),
     searchClearBtn: document.getElementById("search-clear-btn"),
@@ -1005,6 +1006,10 @@
     if (!state.data) return;
     const pool = state.pool;
     const isFiltered = Boolean(state.query.trim()) || state.activeTag !== "전체";
+
+    if (dom.freeToolSection) {
+      dom.freeToolSection.hidden = isFiltered;
+    }
 
     dom.skeleton.hidden = true;
     dom.errorState.hidden = true;
