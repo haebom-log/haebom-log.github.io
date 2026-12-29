@@ -85,6 +85,14 @@ if (!Array.isArray(data.items)) {
     const url = String(item.url || "").trim();
     if (!/^https?:\/\//i.test(url)) {
       errors.push(`${label}: url이 올바른 http(s) 주소가 아닙니다 -> "${url}"`);
+    } else {
+      if (platform === "coupang" && !/(coupang\.com|coupa\.ng)/i.test(url)) {
+        warnings.push(`${label}: platform=coupang 이지만 쿠팡 도메인이 아닙니다 -> "${url}"`);
+      } else if (platform === "toss" && !/(toss\.im|toss\.me|tosspayments\.com)/i.test(url)) {
+        warnings.push(`${label}: platform=toss 이지만 토스 도메인이 아닙니다 -> "${url}"`);
+      } else if (platform === "naver" && !/(naver\.com|naver\.me)/i.test(url)) {
+        warnings.push(`${label}: platform=naver 이지만 네이버 도메인이 아닙니다 -> "${url}"`);
+      }
     }
 
     const priceInfo = String(item.priceInfo || "");
