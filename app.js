@@ -667,7 +667,7 @@
 
     if (!placeholder) {
       anchor.target = "_blank";
-      anchor.rel = item.isAffiliate || platformMeta ? "noopener noreferrer sponsored" : "noopener noreferrer";
+      anchor.rel = item.isAffiliate || platformMeta ? "noopener sponsored" : "noopener noreferrer";
     } else {
       anchor.addEventListener("click", (event) => {
         event.preventDefault();
