@@ -405,6 +405,17 @@
     return Boolean(item && item.placement === "top-banner");
   }
 
+  function formatAlwaysDealLabel(item) {
+    if (item && item.shortLabel && String(item.shortLabel).trim()) {
+      return String(item.shortLabel).trim();
+    }
+    return String((item && item.title) || "")
+      .replace(/^토스쇼핑\s+/, "")
+      .replace(/\s*특가\s*모음$/, "")
+      .replace(/보상관$/, "보상")
+      .trim();
+  }
+
   function renderAlwaysDealSection(bannerItems, isFiltered) {
     if (!dom.alwaysDealSection) return;
     dom.alwaysDealSection.textContent = "";
@@ -414,52 +425,50 @@
       return;
     }
 
-    const frag = document.createDocumentFragment();
-    bannerItems.forEach((item) => {
-      const link = document.createElement("a");
-      link.className = "always-deal-card";
-      const rawUrl = typeof item.url === "string" ? item.url.trim() : "#";
-      link.href = isSafeHref(rawUrl) ? rawUrl : "#";
-      link.target = "_blank";
-      link.rel = "noopener sponsored";
-
-      const main = document.createElement("div");
-      main.className = "always-deal-card__main";
-
-      const head = document.createElement("div");
-      head.className = "always-deal-card__head";
-
-      const badge = document.createElement("span");
-      badge.className = "always-deal-badge";
-      badge.textContent = "상시 특가 · 제휴";
-      head.appendChild(badge);
-
-      const title = document.createElement("span");
-      title.className = "always-deal-card__title";
-      title.textContent = item.title || "";
-      head.appendChild(title);
-
-      main.appendChild(head);
-
-      const descText = (item.summary || item.checkNote || "").trim();
-      if (descText) {
-        const desc = document.createElement("p");
-        desc.className = "always-deal-card__desc";
-        desc.textContent = descText;
-        main.appendChild(desc);
-      }
-
-      const cta = document.createElement("span");
-      cta.className = "always-deal-card__cta";
-      cta.setAttribute("aria-hidden", "true");
-      cta.textContent = "바로가기 →";
-
-      link.appendChild(main);
-      link.appendChild(cta);
-      frag.appendChild(link);
+    const ordered = bannerItems.slice().sort((a, b) => {
+      const na = parseItemIdNumber(a.id);
+      const nb = parseItemIdNumber(b.id);
+      if (na !== null && nb !== null && na !== nb) return na - nb;
+      return String(a.id || "").localeCompare(String(b.id || ""));
     });
 
-    dom.alwaysDealSection.appendChild(frag);
+    const card = document.createElement("div");
+    card.className = "always-deal-card";
+
+    const head = document.createElement("div");
+    head.className = "always-deal-card__head";
+
+    const badge = document.createElement("span");
+    badge.className = "always-deal-badge";
+    badge.textContent = "상시 특가 · 제휴";
+    head.appendChild(badge);
+
+    const title = document.createElement("span");
+    title.className = "always-deal-card__title";
+    title.textContent = "토스쇼핑 바로가기 모음";
+    head.appendChild(title);
+
+    card.appendChild(head);
+
+    const chips = document.createElement("div");
+    chips.className = "always-deal-chips";
+
+    ordered.forEach((item) => {
+      const chip = document.createElement("a");
+      chip.className = "always-deal-chip";
+      const rawUrl = typeof item.url === "string" ? item.url.trim() : "#";
+      chip.href = isSafeHref(rawUrl) ? rawUrl : "#";
+      chip.target = "_blank";
+      chip.rel = "noopener sponsored";
+      chip.textContent = `${formatAlwaysDealLabel(item)} →`;
+      if (item.summary) {
+        chip.title = item.summary;
+      }
+      chips.appendChild(chip);
+    });
+
+    card.appendChild(chips);
+    dom.alwaysDealSection.appendChild(card);
     dom.alwaysDealSection.hidden = false;
   }
 
