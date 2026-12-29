@@ -227,14 +227,14 @@ input {
 
 /* 2-2. 직접 만든 무료 도구 (제휴 상품 목록과 시각적 구분) */
 .free-tool-section {
-  margin: 4px 0 12px;
+  margin: 2px 0 8px;
 }
 
 .free-tool-card {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px 16px;
+  gap: 8px;
+  padding: 11px 14px;
   border-radius: var(--r-card);
   background: linear-gradient(135deg, var(--green-50) 0%, var(--surface) 65%);
   border: 1.5px solid var(--green-200);
@@ -316,14 +316,14 @@ input {
 
 /* 2-3. 상시 특가 지면 바 (단일 카드 + 칩 버튼 모음) */
 .always-deal-section {
-  margin: 0 0 12px;
+  margin: 0 0 8px;
 }
 
 .always-deal-card {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 13px 16px;
+  gap: 8px;
+  padding: 11px 14px;
   border-radius: var(--r-card);
   background: linear-gradient(135deg, #EFF6FF 0%, var(--surface) 62%);
   border: 1px solid #C7DDFC;
@@ -360,8 +360,16 @@ input {
 
 .always-deal-chips {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  flex-wrap: nowrap;
+  gap: 6px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+
+.always-deal-chips::-webkit-scrollbar {
+  display: none;
 }
 
 .always-deal-chip {
@@ -369,7 +377,7 @@ input {
   align-items: center;
   justify-content: center;
   min-height: 36px;
-  padding: 6px 12px;
+  padding: 6px 11px;
   border-radius: 10px;
   background: #EFF6FF;
   color: #1B64DA;
@@ -378,6 +386,7 @@ input {
   font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
+  flex-shrink: 0;
   transition: background-color 180ms var(--ease), color 180ms var(--ease), border-color 180ms var(--ease), transform 150ms var(--ease);
 }
 
@@ -386,8 +395,20 @@ input {
 }
 
 @media (min-width: 640px) {
+  .always-deal-section {
+    margin: 0 0 12px;
+  }
+
   .always-deal-card {
     padding: 13px 18px;
+    gap: 10px;
+  }
+
+  .always-deal-chips {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    gap: 8px;
+    padding-bottom: 0;
   }
 }
 

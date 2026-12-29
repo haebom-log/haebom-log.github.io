@@ -28,7 +28,7 @@ const PLATFORM_RULES = {
     widgetSrcAllowlist: /^https:\/\/(coupa\.ng|ads-partners\.coupang\.com)\//i,
   },
   toss: {
-    urlDomains: /(toss\.im|toss\.me|tosspayments\.com)/i,
+    urlDomains: /(toss\.shopping|toss\.im|toss\.me|tosspayments\.com)/i,
     widgetSrcAllowlist: null,
   },
   naver: {
