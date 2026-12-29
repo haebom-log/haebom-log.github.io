@@ -691,8 +691,13 @@ input {
 }
 
 .hero-card .card-copy-btn {
-  bottom: 76px;
-  right: 12px;
+  bottom: 74px;
+  right: 14px;
+}
+
+.hero-card .deal-meta-row,
+.hero-card .tag-row {
+  padding-right: 52px;
 }
 
 /* 배지 시스템 */
