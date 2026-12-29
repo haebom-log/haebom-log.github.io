@@ -10,25 +10,32 @@
       label: "쿠팡",
       programName: "쿠팡 파트너스",
       cta: "쿠팡에서 보기",
-      badgeClass: "item-badge--platform-coupang",
+      badgeClass: "pill--platform-coupang",
     },
     toss: {
       label: "토스쇼핑",
       programName: "토스쇼핑 쉐어링크",
       cta: "토스쇼핑에서 보기",
-      badgeClass: "item-badge--platform-toss",
+      badgeClass: "pill--platform-toss",
     },
     naver: {
       label: "네이버",
       programName: "네이버 쇼핑 커넥트",
       cta: "네이버에서 보기",
-      badgeClass: "item-badge--platform-naver",
+      badgeClass: "pill--platform-naver",
     },
   };
   const PLATFORM_ORDER = ["coupang", "toss", "naver"];
 
   const state = {
     data: null,
+    pool: [],
+    meta: {
+      hiddenEnded: 0,
+      hiddenSample: 0,
+      isSamplePreview: false,
+      keepEndedFallback: false,
+    },
     query: "",
     activeTag: "전체",
     sortMode: "latest", // "latest" | "id"
@@ -47,6 +54,7 @@
     socialThreads: document.getElementById("social-threads"),
     socialInstagram: document.getElementById("social-instagram"),
     socialFacebook: document.getElementById("social-facebook"),
+    shareLinkBtn: document.getElementById("share-link-btn"),
     updateBar: document.getElementById("update-bar"),
     updateBarText: document.getElementById("update-bar-text"),
     updateBarCount: document.getElementById("update-bar-count"),
@@ -55,11 +63,20 @@
     searchClearBtn: document.getElementById("search-clear-btn"),
     tagChips: document.getElementById("tag-chips"),
     resultCount: document.getElementById("result-count"),
+    samplePreviewPill: document.getElementById("sample-preview-pill"),
     sortToggleBtn: document.getElementById("sort-toggle-btn"),
     sortToggleLabel: document.getElementById("sort-toggle-label"),
+    hiddenSummary: document.getElementById("hidden-summary"),
+    skeleton: document.getElementById("skeleton"),
+    heroSlot: document.getElementById("hero-slot"),
+    gridHeading: document.getElementById("grid-heading"),
+    gridHeadingTitle: document.getElementById("grid-heading-title"),
+    gridHeadingCount: document.getElementById("grid-heading-count"),
     itemsList: document.getElementById("items-list"),
     emptyState: document.getElementById("empty-state"),
     resetFiltersBtn: document.getElementById("reset-filters-btn"),
+    poolEmptyState: document.getElementById("pool-empty-state"),
+    poolEmptyDesc: document.getElementById("pool-empty-desc"),
     errorState: document.getElementById("error-state"),
     errorStateDesc: document.getElementById("error-state-desc"),
     retryLoadBtn: document.getElementById("retry-load-btn"),
@@ -67,9 +84,21 @@
     toast: document.getElementById("toast"),
   };
 
+  function todayKST() {
+    try {
+      return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(new Date());
+    } catch {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+  }
+
   function syncBannerHeight() {
     if (!dom.banner) return;
-    const h = Math.ceil(dom.banner.getBoundingClientRect().height);
+    const h = dom.banner.hidden ? 0 : Math.ceil(dom.banner.getBoundingClientRect().height);
     document.documentElement.style.setProperty("--banner-height", `${h}px`);
   }
 
@@ -81,6 +110,40 @@
     state.toastTimer = window.setTimeout(() => {
       dom.toast.hidden = true;
     }, 2800);
+  }
+
+  async function copyTextWithFallback(text, successMsg) {
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        await navigator.clipboard.writeText(text);
+      } else {
+        throw new Error("Clipboard API unavailable");
+      }
+      showToast(successMsg);
+    } catch {
+      const temp = document.createElement("textarea");
+      temp.value = text;
+      temp.setAttribute("readonly", "");
+      temp.style.position = "fixed";
+      temp.style.opacity = "0";
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand("copy");
+        showToast(successMsg);
+      } catch {
+        showToast("복사에 실패했습니다. 주소창에서 직접 복사해 주세요.");
+      } finally {
+        document.body.removeChild(temp);
+      }
+    }
+  }
+
+  function copyItemDeepLink(itemId) {
+    const cleanId = String(itemId || "").trim();
+    const base = `${window.location.origin}${window.location.pathname}`;
+    const deepLink = `${base}?q=${encodeURIComponent(cleanId)}`;
+    copyTextWithFallback(deepLink, `${cleanId}번 링크 복사됨`);
   }
 
   function isPlaceholderUrl(url) {
@@ -99,9 +162,6 @@
     }
   }
 
-  /**
-   * 대표 자산 3버튼 바 전용 UTM 부착 (기존 쿼리 파라미터 보존)
-   */
   function buildCoreAssetUrl(rawUrl, slug) {
     if (!isSafeHref(rawUrl) || rawUrl.startsWith("#")) return "#";
     try {
@@ -115,9 +175,6 @@
     }
   }
 
-  /**
-   * 숫자 검색 정규화: "1", "01", "#1", "1번" -> 1
-   */
   function parseQueryNumber(query) {
     const match = query.trim().match(/^#?(\d+)번?$/);
     return match ? Number.parseInt(match[1], 10) : null;
@@ -128,12 +185,116 @@
     return Number.isNaN(num) ? null : num;
   }
 
+  function normalizePlatform(rawPlatform) {
+    if (!rawPlatform || typeof rawPlatform !== "string") return null;
+    const key = rawPlatform.trim().toLowerCase();
+    return PLATFORM_CONFIG[key] ? key : null;
+  }
+
+  function isSample(item) {
+    if (!item) return false;
+    if (item.sample === true) return true;
+    const title = String(item.title || "").trim();
+    if (title.startsWith("[샘플]")) return true;
+    return isPlaceholderUrl(item.url);
+  }
+
+  function isValidIsoDate(str) {
+    return typeof str === "string" && /^\d{4}-\d{2}-\d{2}$/.test(str.trim());
+  }
+
+  function isEnded(item, todayStr) {
+    if (!item || !isValidIsoDate(item.deadline)) return false;
+    return item.deadline.trim() < todayStr;
+  }
+
+  function getDeadlineInfo(deadlineStr, todayStr) {
+    if (!isValidIsoDate(deadlineStr)) return null;
+    const [ty, tm, td] = todayStr.split("-").map(Number);
+    const [dy, dm, dd] = deadlineStr.trim().split("-").map(Number);
+    const todayUtc = Date.UTC(ty, tm - 1, td);
+    const targetUtc = Date.UTC(dy, dm - 1, dd);
+    const diffDays = Math.round((targetUtc - todayUtc) / 86400000);
+
+    if (diffDays > 0) {
+      return {
+        text: `D-${diffDays}`,
+        urgent: diffDays <= 3,
+        ended: false,
+      };
+    }
+    if (diffDays === 0) {
+      return {
+        text: "오늘 마감",
+        urgent: true,
+        ended: false,
+      };
+    }
+    return {
+      text: "마감 확인",
+      urgent: false,
+      ended: true,
+    };
+  }
+
+  /**
+   * 3.1 숨김 규칙 (hidden, sample, deadline)
+   */
+  function computePool(rawItems, site) {
+    const todayStr = todayKST();
+    const visible = (Array.isArray(rawItems) ? rawItems : []).filter((item) => item && !item.hidden);
+
+    // 2. 샘플 처리
+    const realItems = visible.filter((item) => !isSample(item));
+    const hideSamplesOpt = site.hideSamples !== false;
+    let afterSample = visible;
+    let hiddenSample = 0;
+    let isSamplePreview = false;
+
+    if (realItems.length > 0 && hideSamplesOpt) {
+      hiddenSample = visible.length - realItems.length;
+      afterSample = realItems;
+    } else if (visible.length > 0 && realItems.length === 0) {
+      isSamplePreview = true;
+    }
+
+    // 3. 마감 처리
+    const hideEndedOpt = site.hideEnded !== false;
+    const activeItems = afterSample.filter((item) => !isEnded(item, todayStr));
+    let finalPool = afterSample;
+    let hiddenEnded = 0;
+    let keepEndedFallback = false;
+
+    if (hideEndedOpt && activeItems.length > 0) {
+      hiddenEnded = afterSample.length - activeItems.length;
+      finalPool = activeItems;
+    } else if (hideEndedOpt && afterSample.length > 0 && activeItems.length === 0) {
+      keepEndedFallback = true;
+      finalPool = afterSample;
+    }
+
+    return {
+      pool: finalPool,
+      meta: {
+        hiddenEnded,
+        hiddenSample,
+        isSamplePreview,
+        keepEndedFallback,
+      },
+    };
+  }
+
+  function formatKoreanMonthDay(isoDate) {
+    if (!isValidIsoDate(isoDate)) return "";
+    const [, m, d] = isoDate.trim().split("-").map(Number);
+    return `${m}월 ${d}일 확인`;
+  }
+
   function setupLogoFallback(logoPath, brandName) {
     const showSvgFallback = () => {
       dom.logoImg.setAttribute("hidden", "");
       dom.logoFallback.removeAttribute("hidden");
     };
-
     const showImage = () => {
       dom.logoImg.removeAttribute("hidden");
       dom.logoFallback.setAttribute("hidden", "");
@@ -171,15 +332,9 @@
     });
   }
 
-  function normalizePlatform(rawPlatform) {
-    if (!rawPlatform || typeof rawPlatform !== "string") return null;
-    const key = rawPlatform.trim().toLowerCase();
-    return PLATFORM_CONFIG[key] ? key : null;
-  }
-
-  function renderAffiliateBanner(site, visibleItems) {
+  function renderAffiliateBanner(site, pool) {
     const activePlatforms = new Set();
-    visibleItems.forEach((item) => {
+    pool.forEach((item) => {
       const p = normalizePlatform(item.platform);
       if (p) activePlatforms.add(p);
     });
@@ -203,11 +358,8 @@
 
   function renderSiteMeta(site) {
     const brandName = site.brandName || "해봄로그";
-    document.title = `${brandName} | 통합 링크 허브`;
+    document.title = `${brandName} | 실사용 큐레이션 링크 허브`;
 
-    if (site.affiliateNotice) {
-      dom.bannerText.textContent = site.affiliateNotice;
-    }
     dom.brandName.textContent = brandName;
     const handleText = (site.handle || "").trim();
     dom.brandHandle.textContent = handleText;
@@ -245,15 +397,41 @@
     syncBannerHeight();
   }
 
+  function renderUpdateBar(site, pool) {
+    if (!dom.updateBar) return;
+    let lastUpdated = (site.lastUpdated || "").trim();
+
+    if (!lastUpdated && pool.length > 0) {
+      const latestIso = pool
+        .map((it) => (isValidIsoDate(it.updatedAt) ? it.updatedAt.trim() : ""))
+        .filter(Boolean)
+        .sort()
+        .pop();
+      if (latestIso) {
+        lastUpdated = formatKoreanMonthDay(latestIso);
+      }
+    }
+
+    const updateSummary = (site.updateSummary || "가격·배송 직접 체크").trim();
+    if (!lastUpdated && pool.length === 0) {
+      dom.updateBar.hidden = true;
+      return;
+    }
+
+    dom.updateBar.hidden = false;
+    dom.updateBarText.textContent = lastUpdated
+      ? `${lastUpdated} · ${updateSummary}`
+      : updateSummary;
+    dom.updateBarCount.textContent = `등록 픽 ${pool.length}개`;
+  }
+
   function renderCoreAssets(coreAssets) {
     dom.coreBar.textContent = "";
     const list = Array.isArray(coreAssets) ? coreAssets.filter((a) => a && a.url) : [];
-
     if (list.length === 0) {
       dom.coreBar.hidden = true;
       return;
     }
-
     dom.coreBar.hidden = false;
     list.forEach((asset) => {
       const link = document.createElement("a");
@@ -266,53 +444,47 @@
     });
   }
 
-  function getAvailableTags(items) {
-    const tagSet = new Set(DEFAULT_TAGS);
-    items.forEach((item) => {
-      if (Array.isArray(item.tags)) {
-        item.tags.forEach((tag) => {
-          if (tag && typeof tag === "string") tagSet.add(tag.trim());
-        });
-      }
-    });
-    return Array.from(tagSet);
-  }
+  function getAvailableTags(pool) {
+    const counts = new Map();
+    counts.set("전체", pool.length);
 
-  function renderUpdateBar(site, visibleItems) {
-    if (!dom.updateBar) return;
-    const lastUpdated = (site.lastUpdated || "").trim();
-    const updateSummary = (site.updateSummary || "가격·배송 직접 체크").trim();
-
-    if (!lastUpdated && visibleItems.length === 0) {
-      dom.updateBar.hidden = true;
-      return;
-    }
-
-    dom.updateBar.hidden = false;
-    dom.updateBarText.textContent = lastUpdated
-      ? `${lastUpdated} · ${updateSummary}`
-      : updateSummary;
-    dom.updateBarCount.textContent = `등록 상품 ${visibleItems.length}개`;
-  }
-
-  function renderTagChips(tags, visibleItems) {
-    dom.tagChips.textContent = "";
-    const tagCounts = new Map();
-    tagCounts.set("전체", visibleItems.length);
-    visibleItems.forEach((item) => {
+    pool.forEach((item) => {
       if (Array.isArray(item.tags)) {
         item.tags.forEach((t) => {
           const clean = String(t || "").trim();
-          if (clean) tagCounts.set(clean, (tagCounts.get(clean) || 0) + 1);
+          if (clean) counts.set(clean, (counts.get(clean) || 0) + 1);
         });
       }
     });
 
-    tags.forEach((tag) => {
+    const ordered = [];
+    DEFAULT_TAGS.forEach((t) => {
+      if (t === "전체" || (counts.get(t) || 0) > 0) {
+        ordered.push({ tag: t, count: counts.get(t) || 0 });
+      }
+    });
+
+    counts.forEach((count, tag) => {
+      if (count > 0 && !DEFAULT_TAGS.includes(tag)) {
+        ordered.push({ tag, count });
+      }
+    });
+
+    return ordered;
+  }
+
+  function renderTagChips(tagEntries) {
+    dom.tagChips.textContent = "";
+    if (tagEntries.length <= 1 && state.pool.length === 0) {
+      dom.tagChips.hidden = true;
+      return;
+    }
+    dom.tagChips.hidden = false;
+
+    tagEntries.forEach(({ tag, count }) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "tag-chip";
-      btn.setAttribute("role", "tab");
       btn.dataset.tag = tag;
 
       const labelSpan = document.createElement("span");
@@ -321,17 +493,16 @@
 
       const countSpan = document.createElement("span");
       countSpan.className = "tag-chip__count";
-      countSpan.textContent = String(tagCounts.get(tag) || 0);
+      countSpan.textContent = String(count);
       btn.appendChild(countSpan);
 
       const isActive = state.activeTag === tag;
-      btn.classList.toggle("is-active", isActive);
-      btn.setAttribute("aria-selected", String(isActive));
+      btn.setAttribute("aria-pressed", String(isActive));
 
       btn.addEventListener("click", () => {
         state.activeTag = tag;
         updateTagChipStates();
-        renderItems();
+        renderAll();
       });
 
       dom.tagChips.appendChild(btn);
@@ -342,8 +513,7 @@
     const buttons = dom.tagChips.querySelectorAll(".tag-chip");
     buttons.forEach((btn) => {
       const active = btn.dataset.tag === state.activeTag;
-      btn.classList.toggle("is-active", active);
-      btn.setAttribute("aria-selected", String(active));
+      btn.setAttribute("aria-pressed", String(active));
       if (active && scrollIntoView && typeof btn.scrollIntoView === "function") {
         btn.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
       }
@@ -352,9 +522,6 @@
 
   function sortItems(items) {
     return [...items].sort((a, b) => {
-      const pinDiff = Number(Boolean(b.pinned)) - Number(Boolean(a.pinned));
-      if (pinDiff !== 0) return pinDiff;
-
       if (state.sortMode === "id") {
         const numA = parseItemIdNumber(a.id) ?? Number.MAX_SAFE_INTEGER;
         const numB = parseItemIdNumber(b.id) ?? Number.MAX_SAFE_INTEGER;
@@ -397,6 +564,7 @@
           item.title,
           item.summary,
           item.checkNote,
+          item.why,
           item.benefitBadge,
           item.priceInfo,
           item.badge,
@@ -420,17 +588,16 @@
   function createArrowIcon() {
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("viewBox", "0 0 24 24");
-    svg.setAttribute("width", "14");
-    svg.setAttribute("height", "14");
+    svg.setAttribute("width", "15");
+    svg.setAttribute("height", "15");
     svg.setAttribute("fill", "none");
     svg.setAttribute("stroke", "currentColor");
     svg.setAttribute("stroke-width", "2.2");
     svg.setAttribute("stroke-linecap", "round");
     svg.setAttribute("stroke-linejoin", "round");
     svg.setAttribute("aria-hidden", "true");
-
     const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    path.setAttribute("d", "M7 17 17 7M9 7h8v8");
+    path.setAttribute("d", "M5 12h14m-6-6 6 6-6 6");
     svg.appendChild(path);
     return svg;
   }
@@ -438,15 +605,14 @@
   function createCopyIcon() {
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("viewBox", "0 0 24 24");
-    svg.setAttribute("width", "15");
-    svg.setAttribute("height", "15");
+    svg.setAttribute("width", "16");
+    svg.setAttribute("height", "16");
     svg.setAttribute("fill", "none");
     svg.setAttribute("stroke", "currentColor");
     svg.setAttribute("stroke-width", "2");
     svg.setAttribute("stroke-linecap", "round");
     svg.setAttribute("stroke-linejoin", "round");
     svg.setAttribute("aria-hidden", "true");
-
     const path1 = document.createElementNS("http://www.w3.org/2000/svg", "path");
     path1.setAttribute("d", "M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71");
     const path2 = document.createElementNS("http://www.w3.org/2000/svg", "path");
@@ -456,331 +622,439 @@
     return svg;
   }
 
-  async function copyItemDeepLink(itemId) {
-    const cleanId = String(itemId || "").trim();
-    const base = `${window.location.origin}${window.location.pathname}`;
-    const deepLink = `${base}?q=${encodeURIComponent(cleanId)}`;
-
-    try {
-      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-        await navigator.clipboard.writeText(deepLink);
-      } else {
-        throw new Error("Clipboard API unavailable");
-      }
-      showToast(`${cleanId}번 링크 복사됨`);
-    } catch {
-      const temp = document.createElement("textarea");
-      temp.value = deepLink;
-      temp.setAttribute("readonly", "");
-      temp.style.position = "fixed";
-      temp.style.opacity = "0";
-      document.body.appendChild(temp);
-      temp.select();
-      try {
-        document.execCommand("copy");
-        showToast(`${cleanId}번 링크 복사됨`);
-      } catch {
-        showToast("링크 복사에 실패했습니다. 주소창에서 직접 복사해 주세요.");
-      } finally {
-        document.body.removeChild(temp);
-      }
-    }
+  function createMediaFallback(item) {
+    const box = document.createElement("div");
+    box.className = "media--empty";
+    const mark = document.createElement("span");
+    mark.className = "media--empty__mark";
+    mark.textContent = item.id ? `#${item.id}` : "W";
+    box.appendChild(mark);
+    const sub = document.createElement("span");
+    sub.className = "media--empty__sub";
+    sub.textContent = "해봄로그 픽";
+    box.appendChild(sub);
+    return box;
   }
 
-  function getDeadlineBadge(deadlineStr) {
-    if (!deadlineStr || typeof deadlineStr !== "string") return null;
-    const match = deadlineStr.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
-    if (!match) return null;
+  function buildMediaContent(container, item) {
+    const imgUrl = typeof item.image === "string" ? item.image.trim() : "";
+    if (!imgUrl) {
+      container.appendChild(createMediaFallback(item));
+      return;
+    }
 
-    const target = new Date(
-      Number.parseInt(match[1], 10),
-      Number.parseInt(match[2], 10) - 1,
-      Number.parseInt(match[3], 10)
+    const img = document.createElement("img");
+    img.src = imgUrl;
+    img.alt = item.imageAlt || item.title || "상품 이미지";
+    img.loading = "lazy";
+    img.decoding = "async";
+    img.addEventListener(
+      "error",
+      () => {
+        img.remove();
+        container.appendChild(createMediaFallback(item));
+      },
+      { once: true }
     );
-    const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const diffDays = Math.round((target.getTime() - today.getTime()) / 86400000);
-
-    if (diffDays > 0) {
-      return { text: `D-${diffDays}`, ended: false };
-    }
-    if (diffDays === 0) {
-      return { text: "오늘 마감", ended: false };
-    }
-    return { text: "마감 확인", ended: true };
+    container.appendChild(img);
   }
 
-  function createItemCard(item, exactIdMatch, isHeroPick = false) {
-    const card = document.createElement("article");
-    card.className = "item-card";
-    if (item.pinned) card.classList.add("item-card--pinned");
-    if (isHeroPick) card.classList.add("item-card--hero");
-    if (exactIdMatch) card.classList.add("is-exact-match");
-    card.setAttribute("role", "listitem");
-
-    // 제휴 링크(쿠팡/토스쇼핑/네이버)는 임의 UTM·리다이렉트 없이 원본 URL 그대로 사용
-    const platformKey = normalizePlatform(item.platform);
-    const platformMeta = platformKey ? PLATFORM_CONFIG[platformKey] : null;
+  function attachOutboundLink(anchor, item, platformMeta) {
     const rawUrl = typeof item.url === "string" ? item.url : "#";
     const placeholder = isPlaceholderUrl(rawUrl);
-
-    // 1줄: 번호 + 플랫폼 배지 + 히어로/고정 + 확인 날짜 + 마감 칩 + 링크 복사 버튼
-    const top = document.createElement("div");
-    top.className = "item-card__top";
-
-    const badges = document.createElement("div");
-    badges.className = "item-card__badges";
-
-    const idBadge = document.createElement("span");
-    idBadge.className = "item-id";
-    idBadge.textContent = String(item.id || "--");
-    badges.appendChild(idBadge);
-
-    if (platformMeta) {
-      const platformBadge = document.createElement("span");
-      platformBadge.className = `item-badge ${platformMeta.badgeClass}`;
-      platformBadge.textContent = platformMeta.label;
-      badges.appendChild(platformBadge);
-    }
-
-    if (isHeroPick) {
-      const heroBadge = document.createElement("span");
-      heroBadge.className = "item-badge item-badge--hero";
-      heroBadge.textContent = "⭐ 오늘의 1픽";
-      badges.appendChild(heroBadge);
-    } else if (item.pinned) {
-      const pinBadge = document.createElement("span");
-      pinBadge.className = "item-badge item-badge--pin";
-      pinBadge.textContent = "고정";
-      badges.appendChild(pinBadge);
-    }
-
-    if (item.checkedAt) {
-      const checkedBadge = document.createElement("span");
-      checkedBadge.className = "item-badge item-badge--checked";
-      checkedBadge.textContent = `${item.checkedAt} 확인`;
-      badges.appendChild(checkedBadge);
-    }
-
-    const deadlineInfo = getDeadlineBadge(item.deadline);
-    if (deadlineInfo) {
-      const dlBadge = document.createElement("span");
-      dlBadge.className = deadlineInfo.ended
-        ? "item-badge item-badge--deadline-ended"
-        : "item-badge item-badge--deadline";
-      dlBadge.textContent = deadlineInfo.text;
-      badges.appendChild(dlBadge);
-    }
-
-    if (item.isAffiliate && !platformMeta) {
-      const affBadge = document.createElement("span");
-      affBadge.className = "item-badge item-badge--affiliate";
-      affBadge.textContent = "제휴 링크";
-      badges.appendChild(affBadge);
-    }
-
-    top.appendChild(badges);
-
-    const topRight = document.createElement("div");
-    topRight.className = "item-card__top-right";
-
-    const copyBtn = document.createElement("button");
-    copyBtn.type = "button";
-    copyBtn.className = "item-copy-btn";
-    copyBtn.setAttribute("aria-label", `${item.id}번 딥링크 복사`);
-    copyBtn.title = `${item.id}번 링크 복사`;
-    copyBtn.appendChild(createCopyIcon());
-    copyBtn.addEventListener("click", () => {
-      copyItemDeepLink(item.id);
-    });
-    topRight.appendChild(copyBtn);
-
-    top.appendChild(topRight);
-
-    // 클릭 이동 영역 (2~4줄: 선택 썸네일 + 상품명 + 가격/혜택 칩 + 솔직 체크 한 줄 + 태그/CTA)
-    const bodyLink = document.createElement("a");
-    bodyLink.className = "item-card__body-link";
-    bodyLink.href = !placeholder && isSafeHref(rawUrl) ? rawUrl : rawUrl || "#";
+    anchor.href = !placeholder && isSafeHref(rawUrl) ? rawUrl : rawUrl || "#";
 
     if (!placeholder) {
-      bodyLink.target = "_blank";
-      bodyLink.rel = item.isAffiliate || platformMeta ? "noopener noreferrer sponsored" : "noopener noreferrer";
+      anchor.target = "_blank";
+      anchor.rel = item.isAffiliate || platformMeta ? "noopener noreferrer sponsored" : "noopener noreferrer";
     } else {
-      bodyLink.addEventListener("click", (event) => {
+      anchor.addEventListener("click", (event) => {
         event.preventDefault();
         const targetName = platformMeta ? `${platformMeta.label} 제휴` : "제휴";
         showToast(`샘플 항목입니다. items.json에 실제 ${targetName} 링크를 넣어주세요.`);
       });
     }
+  }
 
-    const mainRow = document.createElement("div");
-    mainRow.className = "item-card__main-row";
+  function createHeroCard(item, exactIdMatch) {
+    const todayStr = todayKST();
+    const platformKey = normalizePlatform(item.platform);
+    const platformMeta = platformKey ? PLATFORM_CONFIG[platformKey] : null;
+    const deadlineInfo = getDeadlineInfo(item.deadline, todayStr);
 
-    if (item.image && typeof item.image === "string") {
-      const thumbWrap = document.createElement("div");
-      thumbWrap.className = "item-card__thumb";
-      const thumbImg = document.createElement("img");
-      thumbImg.src = item.image;
-      thumbImg.alt = item.title || "상품 이미지";
-      thumbImg.loading = "lazy";
-      thumbImg.addEventListener("error", () => {
-        thumbWrap.hidden = true;
-      }, { once: true });
-      thumbWrap.appendChild(thumbImg);
-      mainRow.appendChild(thumbWrap);
+    const card = document.createElement("article");
+    card.className = "hero-card is-hero";
+    if (exactIdMatch) card.classList.add("is-exact-match");
+    if (deadlineInfo && deadlineInfo.ended) card.classList.add("is-ended");
+
+    const link = document.createElement("a");
+    link.className = "hero-card__link";
+    attachOutboundLink(link, item, platformMeta);
+
+    // 미디어 (16:9)
+    const media = document.createElement("div");
+    media.className = "hero-card__media";
+    buildMediaContent(media, item);
+
+    const tl = document.createElement("div");
+    tl.className = "media-badges-tl";
+    const idPill = document.createElement("span");
+    idPill.className = "pill pill--id";
+    idPill.textContent = String(item.id || "--");
+    tl.appendChild(idPill);
+
+    const heroPill = document.createElement("span");
+    heroPill.className = "pill pill--hero";
+    heroPill.textContent = "오늘의 1픽";
+    tl.appendChild(heroPill);
+    media.appendChild(tl);
+
+    const tr = document.createElement("div");
+    tr.className = "media-badges-tr";
+    if (platformMeta) {
+      const pPill = document.createElement("span");
+      pPill.className = `pill ${platformMeta.badgeClass}`;
+      pPill.textContent = platformMeta.label;
+      tr.appendChild(pPill);
     }
+    if (deadlineInfo) {
+      const dPill = document.createElement("span");
+      dPill.className = deadlineInfo.ended
+        ? "pill pill--ended"
+        : deadlineInfo.urgent
+          ? "pill pill--dday"
+          : "pill pill--dday-normal";
+      dPill.textContent = deadlineInfo.text;
+      tr.appendChild(dPill);
+    }
+    media.appendChild(tr);
 
-    const contentCol = document.createElement("div");
-    contentCol.className = "item-card__content";
+    // 본문
+    const body = document.createElement("div");
+    body.className = "hero-card__body";
 
-    // 2줄: 상품명 (최대 2줄)
     const title = document.createElement("h2");
-    title.className = "item-card__title";
+    title.className = "hero-card__title";
     title.textContent = item.title || "";
-    contentCol.appendChild(title);
+    body.appendChild(title);
 
-    // 3줄-A: 혜택/가격 칩 1줄
-    const hasDealRow = Boolean(item.benefitBadge || item.priceInfo || item.badge);
-    if (hasDealRow) {
-      const dealRow = document.createElement("div");
-      dealRow.className = "item-card__deal-row";
-
-      if (item.benefitBadge) {
-        const benefitEl = document.createElement("span");
-        benefitEl.className = "item-benefit-chip";
-        benefitEl.textContent = item.benefitBadge;
-        dealRow.appendChild(benefitEl);
-      } else if (item.badge) {
-        const badgeEl = document.createElement("span");
-        badgeEl.className = "item-benefit-chip";
-        badgeEl.textContent = item.badge;
-        dealRow.appendChild(badgeEl);
-      }
-
-      if (item.priceInfo) {
-        const priceEl = document.createElement("span");
-        priceEl.className = "item-price-text";
-        priceEl.textContent = item.priceInfo;
-        dealRow.appendChild(priceEl);
-
-        const noteEl = document.createElement("span");
-        noteEl.className = "item-price-note";
-        noteEl.textContent = "변동 가능";
-        dealRow.appendChild(noteEl);
-      }
-
-      contentCol.appendChild(dealRow);
-    }
-
-    // 3줄-B: 솔직 체크 한 줄 (checkNote 우선, 없으면 summary)
-    const checkText = (item.checkNote || item.summary || "").trim();
+    const checkText = (item.checkNote || item.why || item.summary || "").trim();
     if (checkText) {
       const checkEl = document.createElement("p");
-      checkEl.className = "item-card__check";
-      checkEl.textContent = checkText;
-      contentCol.appendChild(checkEl);
+      checkEl.className = "hero-card__check";
+      const icon = document.createElement("span");
+      icon.className = "check-icon";
+      icon.setAttribute("aria-hidden", "true");
+      icon.textContent = "✓";
+      const txt = document.createElement("span");
+      txt.textContent = checkText;
+      checkEl.appendChild(icon);
+      checkEl.appendChild(txt);
+      body.appendChild(checkEl);
     }
 
-    mainRow.appendChild(contentCol);
+    if (item.benefitBadge || item.priceInfo || item.checkedAt) {
+      const metaRow = document.createElement("div");
+      metaRow.className = "deal-meta-row";
+      if (item.benefitBadge) {
+        const bEl = document.createElement("span");
+        bEl.className = "benefit-chip";
+        bEl.textContent = item.benefitBadge;
+        metaRow.appendChild(bEl);
+      }
+      if (item.priceInfo) {
+        const pEl = document.createElement("span");
+        pEl.className = "price-text";
+        pEl.textContent = item.priceInfo;
+        metaRow.appendChild(pEl);
 
-    // 4줄: 태그 + 메인 CTA
-    const bottom = document.createElement("div");
-    bottom.className = "item-card__bottom";
+        const note = document.createElement("span");
+        note.className = "meta-note";
+        note.textContent = "변동 가능";
+        metaRow.appendChild(note);
+      }
+      if (item.checkedAt) {
+        const cEl = document.createElement("span");
+        cEl.className = "meta-note";
+        cEl.textContent = `${item.checkedAt} 확인`;
+        metaRow.appendChild(cEl);
+      }
+      body.appendChild(metaRow);
+    }
 
-    const tagsWrap = document.createElement("div");
-    tagsWrap.className = "item-card__tags";
-    if (Array.isArray(item.tags)) {
-      item.tags.forEach((tag) => {
-        const tagEl = document.createElement("span");
-        tagEl.className = "item-tag";
-        tagEl.textContent = `#${tag}`;
-        tagsWrap.appendChild(tagEl);
+    if (Array.isArray(item.tags) && item.tags.length > 0) {
+      const tagRow = document.createElement("div");
+      tagRow.className = "tag-row";
+      item.tags.slice(0, 3).forEach((t) => {
+        const span = document.createElement("span");
+        span.className = "mini-tag";
+        span.textContent = `#${t}`;
+        tagRow.appendChild(span);
       });
+      body.appendChild(tagRow);
     }
 
     const cta = document.createElement("span");
-    cta.className = "item-card__cta";
-    cta.textContent = item.ctaLabel || (platformMeta ? platformMeta.cta : "상품 확인");
-    cta.appendChild(createArrowIcon());
+    cta.className = "hero-cta";
+    cta.textContent = item.ctaLabel || (platformMeta ? platformMeta.cta : "상품 보기");
+    const arrowWrap = document.createElement("span");
+    arrowWrap.className = "cta-arrow";
+    arrowWrap.appendChild(createArrowIcon());
+    cta.appendChild(arrowWrap);
+    body.appendChild(cta);
 
-    bottom.appendChild(tagsWrap);
-    bottom.appendChild(cta);
+    link.appendChild(media);
+    link.appendChild(body);
+    card.appendChild(link);
 
-    bodyLink.appendChild(mainRow);
-    bodyLink.appendChild(bottom);
-
-    card.appendChild(top);
-    card.appendChild(bodyLink);
+    const copyBtn = document.createElement("button");
+    copyBtn.type = "button";
+    copyBtn.className = "card-copy-btn";
+    copyBtn.setAttribute("aria-label", `${item.id}번 딥링크 복사`);
+    copyBtn.title = `${item.id}번 링크 복사`;
+    copyBtn.appendChild(createCopyIcon());
+    copyBtn.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      copyItemDeepLink(item.id);
+    });
+    card.appendChild(copyBtn);
 
     return card;
   }
 
-  function getVisibleItems() {
-    if (!state.data || !Array.isArray(state.data.items)) return [];
-    return state.data.items.filter((item) => item && !item.hidden);
-  }
+  function createGridCard(item, exactIdMatch) {
+    const todayStr = todayKST();
+    const platformKey = normalizePlatform(item.platform);
+    const platformMeta = platformKey ? PLATFORM_CONFIG[platformKey] : null;
+    const deadlineInfo = getDeadlineInfo(item.deadline, todayStr);
 
-  function createSectionHeading(label, subText, isAllSection = false) {
-    const heading = document.createElement("div");
-    heading.className = isAllSection ? "section-heading section-heading--all" : "section-heading";
+    const card = document.createElement("article");
+    card.className = "grid-card";
+    if (exactIdMatch) card.classList.add("is-exact-match");
+    if (deadlineInfo && deadlineInfo.ended) card.classList.add("is-ended");
+    card.setAttribute("role", "listitem");
 
-    const titleSpan = document.createElement("span");
-    titleSpan.textContent = label;
-    heading.appendChild(titleSpan);
+    const link = document.createElement("a");
+    link.className = "grid-card__link";
+    attachOutboundLink(link, item, platformMeta);
 
-    if (subText) {
-      const subSpan = document.createElement("span");
-      subSpan.className = "section-heading__sub";
-      subSpan.textContent = subText;
-      heading.appendChild(subSpan);
+    // 미디어 (1:1)
+    const media = document.createElement("div");
+    media.className = "grid-card__media";
+    buildMediaContent(media, item);
+
+    if (platformMeta) {
+      const tl = document.createElement("div");
+      tl.className = "media-badges-tl";
+      const pPill = document.createElement("span");
+      pPill.className = `pill ${platformMeta.badgeClass}`;
+      pPill.textContent = platformMeta.label;
+      tl.appendChild(pPill);
+      media.appendChild(tl);
     }
 
-    return heading;
+    if (deadlineInfo) {
+      const tr = document.createElement("div");
+      tr.className = "media-badges-tr";
+      const dPill = document.createElement("span");
+      dPill.className = deadlineInfo.ended
+        ? "pill pill--ended"
+        : deadlineInfo.urgent
+          ? "pill pill--dday"
+          : "pill pill--dday-normal";
+      dPill.textContent = deadlineInfo.text;
+      tr.appendChild(dPill);
+      media.appendChild(tr);
+    }
+
+    // 본문
+    const body = document.createElement("div");
+    body.className = "grid-card__body";
+
+    const idRow = document.createElement("div");
+    idRow.className = "grid-card__id-row";
+    const numEl = document.createElement("span");
+    numEl.className = "grid-card__num";
+    numEl.textContent = `번호 ${String(item.id || "--")}`;
+    idRow.appendChild(numEl);
+
+    if (item.checkedAt) {
+      const dateEl = document.createElement("span");
+      dateEl.className = "grid-card__date";
+      dateEl.textContent = `${item.checkedAt} 확인`;
+      idRow.appendChild(dateEl);
+    }
+    body.appendChild(idRow);
+
+    const title = document.createElement("h3");
+    title.className = "grid-card__title";
+    title.textContent = item.title || "";
+    body.appendChild(title);
+
+    if (item.benefitBadge || item.priceInfo) {
+      const dealRow = document.createElement("div");
+      dealRow.className = "deal-meta-row";
+      if (item.benefitBadge) {
+        const bEl = document.createElement("span");
+        bEl.className = "benefit-chip";
+        bEl.textContent = item.benefitBadge;
+        dealRow.appendChild(bEl);
+      }
+      if (item.priceInfo) {
+        const pEl = document.createElement("span");
+        pEl.className = "price-text";
+        pEl.textContent = item.priceInfo;
+        dealRow.appendChild(pEl);
+      }
+      body.appendChild(dealRow);
+    }
+
+    const checkText = (item.checkNote || item.why || item.summary || "").trim();
+    if (checkText) {
+      const checkEl = document.createElement("p");
+      checkEl.className = "grid-card__check";
+      checkEl.textContent = checkText;
+      body.appendChild(checkEl);
+    }
+
+    const footer = document.createElement("div");
+    footer.className = "grid-card__footer";
+
+    if (Array.isArray(item.tags) && item.tags.length > 0) {
+      const tagRow = document.createElement("div");
+      tagRow.className = "tag-row";
+      item.tags.slice(0, 2).forEach((t) => {
+        const span = document.createElement("span");
+        span.className = "mini-tag";
+        span.textContent = `#${t}`;
+        tagRow.appendChild(span);
+      });
+      footer.appendChild(tagRow);
+    }
+
+    const cta = document.createElement("span");
+    cta.className = "ghost-cta";
+    cta.textContent = "상품 보기";
+    const arrowWrap = document.createElement("span");
+    arrowWrap.className = "cta-arrow";
+    arrowWrap.appendChild(createArrowIcon());
+    cta.appendChild(arrowWrap);
+    footer.appendChild(cta);
+
+    body.appendChild(footer);
+    link.appendChild(media);
+    link.appendChild(body);
+    card.appendChild(link);
+
+    // 딥링크 복사 44x44 독립 버튼 (<a> 밖 <article> 직계 자식으로 배치해 접근성 준수)
+    const copyBtn = document.createElement("button");
+    copyBtn.type = "button";
+    copyBtn.className = deadlineInfo
+      ? "card-copy-btn card-copy-btn--offset"
+      : "card-copy-btn";
+    copyBtn.setAttribute("aria-label", `${item.id}번 딥링크 복사`);
+    copyBtn.title = `${item.id}번 링크 복사`;
+    copyBtn.appendChild(createCopyIcon());
+    copyBtn.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      copyItemDeepLink(item.id);
+    });
+    card.appendChild(copyBtn);
+
+    return card;
   }
 
-  function renderItems() {
+  function renderHiddenSummary() {
+    const parts = [];
+    if (state.meta.hiddenEnded > 0) {
+      parts.push(`마감된 픽 ${state.meta.hiddenEnded}개는 숨겼어요`);
+    }
+    if (state.meta.hiddenSample > 0) {
+      parts.push(`샘플 ${state.meta.hiddenSample}개 제외`);
+    }
+
+    if (parts.length > 0) {
+      dom.hiddenSummary.textContent = parts.join(" · ");
+      dom.hiddenSummary.hidden = false;
+    } else {
+      dom.hiddenSummary.hidden = true;
+    }
+  }
+
+  function selectHeroItem(sortedPool) {
+    const todayStr = todayKST();
+    const pinnedActive = sortedPool.find((it) => it.pinned && !isEnded(it, todayStr));
+    if (pinnedActive) return pinnedActive;
+    const pinnedAny = sortedPool.find((it) => it.pinned);
+    if (pinnedAny) return pinnedAny;
+    return sortedPool[0] || null;
+  }
+
+  function renderAll() {
     if (!state.data) return;
-    const allItems = getVisibleItems();
-    const sorted = sortItems(allItems);
+    const pool = state.pool;
+    const isFiltered = Boolean(state.query.trim()) || state.activeTag !== "전체";
+
+    dom.skeleton.hidden = true;
+    dom.errorState.hidden = true;
+    dom.emptyState.hidden = true;
+    dom.poolEmptyState.hidden = true;
+    dom.heroSlot.textContent = "";
+    dom.heroSlot.hidden = true;
+    dom.itemsList.textContent = "";
+    dom.gridHeading.hidden = true;
+
+    dom.samplePreviewPill.hidden = !state.meta.isSamplePreview;
+    dom.searchClearBtn.hidden = !state.query.length;
+    renderHiddenSummary();
+
+    // 풀 자체가 0건
+    if (pool.length === 0) {
+      dom.resultCount.textContent = "전체 0개 링크";
+      dom.poolEmptyState.hidden = false;
+      dom.poolEmptyDesc.textContent =
+        state.meta.hiddenEnded > 0
+          ? `마감된 픽 ${state.meta.hiddenEnded}개는 숨겼어요. 새 픽이 올라오면 바로 보여드릴게요.`
+          : "새로운 실사용 템을 정리해 곧 업데이트할게요.";
+      return;
+    }
+
+    const sorted = sortItems(pool);
     const filtered = filterItems(sorted);
 
-    dom.itemsList.textContent = "";
-    dom.errorState.hidden = true;
-
-    const isFiltered = Boolean(state.query.trim()) || state.activeTag !== "전체";
     dom.resultCount.textContent = isFiltered
-      ? `검색 결과 ${filtered.length}개 / 전체 ${allItems.length}개`
-      : `전체 ${allItems.length}개 링크`;
-
-    dom.searchClearBtn.hidden = !state.query.length;
+      ? `검색 결과 ${filtered.length}개 / 전체 ${pool.length}개`
+      : `전체 ${pool.length}개 링크`;
 
     if (filtered.length === 0) {
       dom.emptyState.hidden = false;
       return;
     }
 
-    dom.emptyState.hidden = true;
-    const frag = document.createDocumentFragment();
-
-    const pinnedEntries = !isFiltered ? filtered.filter(({ item }) => Boolean(item.pinned)) : [];
-    const normalEntries = !isFiltered ? filtered.filter(({ item }) => !item.pinned) : filtered;
-
-    if (pinnedEntries.length > 0) {
-      frag.appendChild(createSectionHeading("🔥 지금 많이 찾는 픽", `${pinnedEntries.length}개 고정`));
-      pinnedEntries.forEach(({ item, exactIdMatch }, idx) => {
-        frag.appendChild(createItemCard(item, exactIdMatch, idx === 0));
-      });
-
-      if (normalEntries.length > 0) {
-        frag.appendChild(createSectionHeading("전체 상품", `${normalEntries.length}개`, true));
+    // 필터 없을 때만 오늘의 1픽 히어로 분리
+    let gridEntries = filtered;
+    if (!isFiltered) {
+      const heroItem = selectHeroItem(sorted);
+      if (heroItem) {
+        dom.heroSlot.appendChild(createHeroCard(heroItem, false));
+        dom.heroSlot.hidden = false;
+        gridEntries = filtered.filter(({ item }) => item !== heroItem);
       }
     }
 
-    normalEntries.forEach(({ item, exactIdMatch }) => {
-      frag.appendChild(createItemCard(item, exactIdMatch, false));
-    });
+    if (gridEntries.length > 0) {
+      dom.gridHeading.hidden = false;
+      dom.gridHeadingTitle.textContent = isFiltered ? "검색 결과" : "전체 픽";
+      dom.gridHeadingCount.textContent = `${gridEntries.length}개`;
 
-    dom.itemsList.appendChild(frag);
+      const frag = document.createDocumentFragment();
+      gridEntries.forEach(({ item, exactIdMatch }) => {
+        frag.appendChild(createGridCard(item, exactIdMatch));
+      });
+      dom.itemsList.appendChild(frag);
+    }
   }
 
   function applyDeepLinksFromUrl(availableTags) {
@@ -797,9 +1071,9 @@
       try {
         decodedTag = decodeURIComponent(decodedTag);
       } catch {
-        // 잘못된 인코딩 문자열은 원본 유지
+        // 잘못된 인코딩은 원본 유지
       }
-      if (availableTags.includes(decodedTag)) {
+      if (availableTags.some((e) => e.tag === decodedTag)) {
         state.activeTag = decodedTag;
       }
     }
@@ -813,20 +1087,20 @@
     if (window.location.search || window.location.hash) {
       window.history.replaceState(null, "", window.location.pathname);
     }
-    renderItems();
+    renderAll();
     dom.searchInput.focus();
   }
 
   function bindEvents() {
     dom.searchInput.addEventListener("input", (event) => {
       state.query = event.target.value;
-      renderItems();
+      renderAll();
     });
 
     dom.searchClearBtn.addEventListener("click", () => {
       state.query = "";
       dom.searchInput.value = "";
-      renderItems();
+      renderAll();
       dom.searchInput.focus();
     });
 
@@ -835,19 +1109,25 @@
     dom.sortToggleBtn.addEventListener("click", () => {
       state.sortMode = state.sortMode === "latest" ? "id" : "latest";
       dom.sortToggleLabel.textContent = state.sortMode === "latest" ? "최신순" : "번호순";
-      renderItems();
+      renderAll();
     });
 
     dom.retryLoadBtn.addEventListener("click", () => {
       loadData();
     });
 
+    if (dom.shareLinkBtn) {
+      dom.shareLinkBtn.addEventListener("click", () => {
+        copyTextWithFallback(window.location.href, "링크 복사됨");
+      });
+    }
+
     window.addEventListener("hashchange", () => {
       if (!state.data) return;
-      const tags = getAvailableTags(getVisibleItems());
-      applyDeepLinksFromUrl(tags);
+      const tagEntries = getAvailableTags(state.pool);
+      applyDeepLinksFromUrl(tagEntries);
       updateTagChipStates(true);
-      renderItems();
+      renderAll();
     });
 
     window.addEventListener("resize", syncBannerHeight);
@@ -856,7 +1136,12 @@
   async function loadData() {
     dom.errorState.hidden = true;
     dom.emptyState.hidden = true;
-    dom.resultCount.textContent = "불러오는 중...";
+    dom.poolEmptyState.hidden = true;
+    dom.heroSlot.hidden = true;
+    dom.gridHeading.hidden = true;
+    dom.itemsList.textContent = "";
+    dom.skeleton.hidden = false;
+    dom.resultCount.textContent = "불러오는 중";
 
     try {
       const response = await fetch(DATA_URL, { cache: "no-store" });
@@ -868,25 +1153,31 @@
         throw new Error("items.json 형식이 올바르지 않습니다.");
       }
 
+      const site = data.site || {};
+      const { pool, meta } = computePool(data.items, site);
+
       state.data = data;
-      const visibleItems = getVisibleItems();
-      renderSiteMeta(data.site || {});
-      renderAffiliateBanner(data.site || {}, visibleItems);
-      renderUpdateBar(data.site || {}, visibleItems);
+      state.pool = pool;
+      state.meta = meta;
+
+      renderSiteMeta(site);
+      renderAffiliateBanner(site, pool);
+      renderUpdateBar(site, pool);
       renderCoreAssets(data.coreAssets || []);
 
-      const tags = getAvailableTags(visibleItems);
-      applyDeepLinksFromUrl(tags);
-      renderTagChips(tags, visibleItems);
+      const tagEntries = getAvailableTags(pool);
+      applyDeepLinksFromUrl(tagEntries);
+      renderTagChips(tagEntries);
       updateTagChipStates(true);
-      renderItems();
+      renderAll();
     } catch (error) {
+      dom.skeleton.hidden = true;
       dom.itemsList.textContent = "";
       dom.resultCount.textContent = "불러오기 실패";
       dom.errorState.hidden = false;
       dom.errorStateDesc.textContent =
         window.location.protocol === "file:"
-          ? "로컬 파일 직접 열기에서는 브라우저 보안 정책으로 JSON 로드가 제한될 수 있습니다. 로컬 서버 또는 GitHub Pages에서 열어 주세요."
+          ? "로컬 파일 직접 열기에서는 JSON 로드가 제한될 수 있습니다. 로컬 서버 또는 GitHub Pages에서 열어 주세요."
           : `데이터를 불러오지 못했습니다 (${error.message}). 잠시 후 다시 시도해 주세요.`;
     }
   }

@@ -4,13 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#FAF8F3" />
-  <title>해봄로그 | 통합 링크 허브</title>
-  <meta name="description" content="궁금한 건 직접 해봄 · 실사용 템 & 툴 모음 — 해봄로그 통합 링크 허브." />
+  <title>해봄로그 | 실사용 큐레이션 링크 허브</title>
+  <meta name="description" content="궁금한 건 직접 해봄 · 실사용 템 &amp; 툴 모음 — 해봄로그 큐레이션 링크 허브." />
 
   <!-- Open Graph -->
   <meta property="og:type" content="website" />
   <meta property="og:title" content="해봄로그 | 링크 허브" />
-  <meta property="og:description" content="궁금한 건 직접 해봄 · 실사용 템 & 툴 모음" />
+  <meta property="og:description" content="궁금한 건 직접 해봄 · 실사용 템 &amp; 툴 모음" />
   <meta property="og:image" content="./assets/profile-w.png" />
   <meta name="twitter:card" content="summary" />
 
@@ -26,12 +26,12 @@
   <!-- 1. 최상단 고정 제휴 고지 배너 -->
   <div id="affiliate-banner" class="affiliate-banner" role="note" aria-label="제휴 마케팅 고지">
     <p id="affiliate-notice-text" class="affiliate-banner__text">
-      이 페이지는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.
+      쿠팡 파트너스 · 토스쇼핑 쉐어링크 · 네이버 쇼핑 커넥트 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.
     </p>
   </div>
 
   <div class="app-shell">
-    <!-- 2. 컴팩트 프로필 헤더 -->
+    <!-- 2. 압축 프로필 헤더 -->
     <header class="profile-header">
       <div class="profile-header__identity">
         <div class="profile-avatar" aria-hidden="true">
@@ -40,8 +40,8 @@
             class="profile-avatar__img"
             src="./assets/profile-w.png"
             alt="해봄로그 프로필 로고"
-            width="48"
-            height="48"
+            width="40"
+            height="40"
           />
           <svg
             id="profile-logo-fallback"
@@ -57,7 +57,7 @@
                 <stop offset="100%" stop-color="#F2C94C" />
               </linearGradient>
             </defs>
-            <rect width="64" height="64" rx="32" fill="#181B22" />
+            <rect width="64" height="64" rx="32" fill="#1E4637" />
             <circle cx="32" cy="32" r="30.5" stroke="url(#w-grad)" stroke-opacity="0.7" stroke-width="1.5" />
             <path
               d="M14 23L22 44L31 28L39 42L50 18"
@@ -81,43 +81,52 @@
             <h1 id="brand-name" class="profile-header__name">해봄로그</h1>
             <span id="brand-handle" class="profile-header__handle" hidden></span>
           </div>
-          <p id="brand-bio" class="profile-header__bio">궁금한 건 직접 해봄 · 실사용 템 & 툴 모음</p>
+          <p id="brand-bio" class="profile-header__bio">궁금한 건 직접 해봄 · 실사용 템 &amp; 툴 모음</p>
         </div>
       </div>
 
-      <nav id="social-links-nav" class="social-links" aria-label="소셜 채널" hidden>
-        <a id="social-threads" class="social-btn" href="#" target="_blank" rel="noopener noreferrer" aria-label="스레드" hidden>
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M19 12a7 7 0 1 0-2.1 5" />
-            <path d="M15.5 12c0 2-1.5 3.5-3.5 3.5S8.5 14 8.5 12 10 8.5 12 8.5c2 0 3.5 1.3 3.5 3.5v1.3c0 1.2.8 2 1.8 2s1.7-.9 1.7-2.3" />
+      <div class="profile-header__actions">
+        <nav id="social-links-nav" class="social-links" aria-label="소셜 채널" hidden>
+          <a id="social-threads" class="icon-btn" href="#" target="_blank" rel="noopener noreferrer" aria-label="스레드" hidden>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M19 12a7 7 0 1 0-2.1 5" />
+              <path d="M15.5 12c0 2-1.5 3.5-3.5 3.5S8.5 14 8.5 12 10 8.5 12 8.5c2 0 3.5 1.3 3.5 3.5v1.3c0 1.2.8 2 1.8 2s1.7-.9 1.7-2.3" />
+            </svg>
+          </a>
+          <a id="social-instagram" class="icon-btn" href="#" target="_blank" rel="noopener noreferrer" aria-label="인스타그램" hidden>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="5" />
+              <circle cx="12" cy="12" r="4" />
+              <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+            </svg>
+          </a>
+          <a id="social-facebook" class="icon-btn" href="#" target="_blank" rel="noopener noreferrer" aria-label="페이스북" hidden>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 9h3V5h-3a4 4 0 0 0-4 4v3H7v4h3v5h4v-5h3l1-4h-4V9a1 1 0 0 1 1-1z" />
+            </svg>
+          </a>
+        </nav>
+
+        <button id="share-link-btn" class="icon-btn" type="button" aria-label="페이지 링크 복사" title="링크 복사">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
           </svg>
-        </a>
-        <a id="social-instagram" class="social-btn" href="#" target="_blank" rel="noopener noreferrer" aria-label="인스타그램" hidden>
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="3" y="3" width="18" height="18" rx="5" />
-            <circle cx="12" cy="12" r="4" />
-            <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
-          </svg>
-        </a>
-        <a id="social-facebook" class="social-btn" href="#" target="_blank" rel="noopener noreferrer" aria-label="페이스북" hidden>
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M14 9h3V5h-3a4 4 0 0 0-4 4v3H7v4h3v5h4v-5h3l1-4h-4V9a1 1 0 0 1 1-1z" />
-          </svg>
-        </a>
-      </nav>
+        </button>
+      </div>
     </header>
 
-    <!-- 2.5 상단 업데이트 기준일 & 요약 바 -->
+    <!-- 3. 업데이트 바 -->
     <div id="update-bar" class="update-bar" role="status" aria-live="polite" hidden>
       <span id="update-bar-text" class="update-bar__text"></span>
       <span id="update-bar-count" class="update-bar__count"></span>
     </div>
 
-    <!-- 3. 대표 자산 3버튼 바 (coreAssets가 비어 있으면 자동 숨김) -->
+    <!-- 대표 자산 바 (coreAssets가 비어 있으면 자동 숨김) -->
     <nav id="core-assets-nav" class="core-bar" aria-label="대표 자산 바로가기" hidden></nav>
 
-    <!-- 4. Sticky 검색창 + 빠른 태그 칩 -->
-    <section id="controls-sticky" class="controls-sticky" aria-label="링크 검색 및 필터">
+    <!-- 4. 검색 (이 줄만 Sticky) -->
+    <section id="search-sticky" class="search-sticky" aria-label="상품 검색">
       <div class="search-box">
         <svg class="search-box__icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="11" cy="11" r="7" />
@@ -130,7 +139,7 @@
           inputmode="search"
           autocomplete="off"
           spellcheck="false"
-          placeholder="번호 또는 키워드 검색 (예: 01, 책상장비, 추천템)"
+          placeholder="번호 또는 키워드 검색 (예: 01, 책상장비, 쿠팡)"
           aria-label="번호 또는 키워드 검색"
         />
         <button
@@ -145,14 +154,18 @@
           </svg>
         </button>
       </div>
-
-      <div id="tag-chips" class="tag-chips" role="tablist" aria-label="빠른 태그 필터"></div>
     </section>
 
-    <!-- 5. 결과 요약 + 정렬 토글 + 카드 리스트 -->
+    <!-- 4-2. 빠른 태그 칩 (일반 흐름 — 스크롤 시 자연스럽게 사라짐) -->
+    <div id="tag-chips" class="tag-chips" role="group" aria-label="카테고리 필터"></div>
+
+    <!-- 5. 메인 콘텐츠 -->
     <main class="main-content">
       <div class="list-toolbar">
-        <p id="result-count" class="list-toolbar__count" aria-live="polite">불러오는 중...</p>
+        <div class="list-toolbar__left">
+          <p id="result-count" class="list-toolbar__count" aria-live="polite">불러오는 중</p>
+          <span id="sample-preview-pill" class="sample-pill" hidden>샘플 미리보기</span>
+        </div>
         <button id="sort-toggle-btn" class="sort-toggle" type="button" aria-label="정렬 기준 전환">
           <span id="sort-toggle-label">최신순</span>
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -161,24 +174,85 @@
         </button>
       </div>
 
-      <div id="items-list" class="items-list" role="list"></div>
+      <p id="hidden-summary" class="hidden-summary" hidden></p>
 
-      <!-- 검색 결과 0건 -->
+      <!-- 10. 스켈레톤 로딩 UI -->
+      <div id="skeleton" class="skeleton-wrap" aria-hidden="true">
+        <div class="skel-hero">
+          <div class="skel-block skel-hero__media"></div>
+          <div class="skel-hero__body">
+            <div class="skel-block skel-line skel-line--lg"></div>
+            <div class="skel-block skel-line skel-line--md"></div>
+            <div class="skel-block skel-line skel-line--sm"></div>
+            <div class="skel-block skel-btn"></div>
+          </div>
+        </div>
+        <div class="skel-grid">
+          <div class="skel-card">
+            <div class="skel-block skel-card__media"></div>
+            <div class="skel-card__body">
+              <div class="skel-block skel-line skel-line--md"></div>
+              <div class="skel-block skel-line skel-line--sm"></div>
+            </div>
+          </div>
+          <div class="skel-card">
+            <div class="skel-block skel-card__media"></div>
+            <div class="skel-card__body">
+              <div class="skel-block skel-line skel-line--md"></div>
+              <div class="skel-block skel-line skel-line--sm"></div>
+            </div>
+          </div>
+          <div class="skel-card">
+            <div class="skel-block skel-card__media"></div>
+            <div class="skel-card__body">
+              <div class="skel-block skel-line skel-line--md"></div>
+              <div class="skel-block skel-line skel-line--sm"></div>
+            </div>
+          </div>
+          <div class="skel-card">
+            <div class="skel-block skel-card__media"></div>
+            <div class="skel-card__body">
+              <div class="skel-block skel-line skel-line--md"></div>
+              <div class="skel-block skel-line skel-line--sm"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6. 오늘의 1픽 대형 카드 -->
+      <section id="hero-slot" class="hero-slot" aria-label="오늘의 1픽" hidden></section>
+
+      <!-- 7. 그리드 섹션 제목 -->
+      <div id="grid-heading" class="section-heading" hidden>
+        <h2 id="grid-heading-title" class="section-heading__title">전체 픽</h2>
+        <span id="grid-heading-count" class="section-heading__count"></span>
+      </div>
+
+      <!-- 8. 2~3열 상품 그리드 -->
+      <div id="items-list" class="items-grid" role="list"></div>
+
+      <!-- 9. 상태 패널: 검색 결과 0건 -->
       <div id="empty-state" class="status-panel" hidden>
-        <p class="status-panel__title">조건에 맞는 링크가 없어요</p>
-        <p class="status-panel__desc">번호(예: 01)나 다른 키워드·태그로 다시 찾아보세요.</p>
+        <p class="status-panel__title">조건에 맞는 픽이 없어요</p>
+        <p class="status-panel__desc">번호(예: 01)나 다른 키워드·카테고리로 다시 찾아보세요.</p>
         <button id="reset-filters-btn" class="status-panel__btn" type="button">검색 초기화</button>
       </div>
 
-      <!-- items.json 로드 실패 -->
+      <!-- 9-2. 상태 패널: 풀 자체가 0건 -->
+      <div id="pool-empty-state" class="status-panel" hidden>
+        <p class="status-panel__title">지금은 보여드릴 픽이 없어요</p>
+        <p id="pool-empty-desc" class="status-panel__desc">새로운 실사용 템을 정리해 곧 업데이트할게요.</p>
+      </div>
+
+      <!-- 9-3. 상태 패널: items.json 로드 실패 -->
       <div id="error-state" class="status-panel status-panel--error" hidden>
         <p class="status-panel__title">목록을 불러오지 못했어요</p>
         <p id="error-state-desc" class="status-panel__desc">잠시 후 다시 시도해 주세요.</p>
         <button id="retry-load-btn" class="status-panel__btn" type="button">다시 시도</button>
       </div>
 
-      <!-- 하단 신뢰 FAQ 아코디언 -->
-      <section class="faq-section" aria-labelledby="faq-heading">
+      <!-- 11. 하단 신뢰 FAQ 아코디언 -->
+      <section id="faq" class="faq-section" aria-labelledby="faq-heading">
         <h2 id="faq-heading" class="faq-section__title">자주 묻는 질문</h2>
         <div class="faq-list">
           <details class="faq-item">
@@ -197,12 +271,15 @@
       </section>
     </main>
 
+    <!-- 12. 푸터 -->
     <footer class="site-footer">
       <p id="footer-copy">© 2026 해봄로그</p>
+      <span class="site-footer__dot" aria-hidden="true">·</span>
+      <a class="site-footer__link" href="#faq">제휴 고지</a>
     </footer>
   </div>
 
-  <!-- 샘플 링크 오클릭 방지 토스트 -->
+  <!-- 13. 토스트 -->
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
   <script src="./app.js" defer></script>
