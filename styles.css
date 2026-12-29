@@ -92,16 +92,17 @@ input {
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--line);
-  padding: 5px 12px;
+  padding: 7px 12px;
   text-align: center;
 }
 
 .affiliate-banner__text {
   margin: 0 auto;
   max-width: 1040px;
-  font-size: 10.8px;
-  line-height: 1.35;
-  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.4;
+  font-weight: 500;
+  color: var(--ink);
 }
 
 /* 셸 컨테이너 */
