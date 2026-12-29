@@ -123,6 +123,48 @@
       --shadow-md: 0 10px 30px rgba(31, 36, 43, 0.12);
     }
 
+    :root[data-theme="pink"] {
+      --bg: #FDF2F5;
+      --surface: #FFFFFF;
+      --surface-soft: #F9E4EA;
+      --surface-sub: #F6DCE4;
+      --accent: #C74B73;
+      --accent-hover: #A93B5E;
+      --accent-contrast: #FFFFFF;
+      --highlight: #B84268;
+      --highlight-soft: rgba(199, 75, 115, 0.14);
+      --text: #2D1B22;
+      --muted: #765863;
+      --border: #F0CED8;
+      --border-strong: #DFACBC;
+      --focus-ring: rgba(199, 75, 115, 0.28);
+      --danger: #B43C2F;
+      --danger-soft: rgba(180, 60, 47, 0.1);
+      --shadow-sm: 0 2px 8px rgba(45, 27, 34, 0.06);
+      --shadow-md: 0 10px 30px rgba(45, 27, 34, 0.12);
+    }
+
+    :root[data-theme="yellow"] {
+      --bg: #FDF9E7;
+      --surface: #FFFFFF;
+      --surface-soft: #F8F0CC;
+      --surface-sub: #F6EBBF;
+      --accent: #B57B0E;
+      --accent-hover: #96640A;
+      --accent-contrast: #FFFFFF;
+      --highlight: #9E6A0A;
+      --highlight-soft: rgba(181, 123, 14, 0.14);
+      --text: #2B2414;
+      --muted: #6E6245;
+      --border: #ECE0B2;
+      --border-strong: #D9C482;
+      --focus-ring: rgba(181, 123, 14, 0.28);
+      --danger: #B43C2F;
+      --danger-soft: rgba(180, 60, 47, 0.1);
+      --shadow-sm: 0 2px 8px rgba(43, 36, 20, 0.06);
+      --shadow-md: 0 10px 30px rgba(43, 36, 20, 0.12);
+    }
+
     *,
     *::before,
     *::after {
@@ -1224,6 +1266,14 @@
             <span class="swatch-dot" style="background:#D6EAF8; border-color:#2573C2;"></span>
             하늘
           </button>
+          <button type="button" class="theme-chip" data-theme-choice="pink" role="radio" aria-checked="false">
+            <span class="swatch-dot" style="background:#F6DCE4; border-color:#C74B73;"></span>
+            핑크
+          </button>
+          <button type="button" class="theme-chip" data-theme-choice="yellow" role="radio" aria-checked="false">
+            <span class="swatch-dot" style="background:#F6EBBF; border-color:#B57B0E;"></span>
+            연노랑
+          </button>
           <button type="button" class="theme-chip" data-theme-choice="gray" role="radio" aria-checked="false">
             <span class="swatch-dot" style="background:#E2E5EA; border-color:#374151;"></span>
             회색
@@ -1350,6 +1400,14 @@
           <button type="button" class="theme-chip" data-modal-theme="sky">
             <span class="swatch-dot" style="background:#D6EAF8; border-color:#2573C2;"></span>
             하늘
+          </button>
+          <button type="button" class="theme-chip" data-modal-theme="pink">
+            <span class="swatch-dot" style="background:#F6DCE4; border-color:#C74B73;"></span>
+            핑크
+          </button>
+          <button type="button" class="theme-chip" data-modal-theme="yellow">
+            <span class="swatch-dot" style="background:#F6EBBF; border-color:#B57B0E;"></span>
+            연노랑
           </button>
           <button type="button" class="theme-chip" data-modal-theme="gray">
             <span class="swatch-dot" style="background:#E2E5EA; border-color:#374151;"></span>
@@ -1517,6 +1575,34 @@
         border: '#D6DBE2',
         subBorder: '#B4BCC8',
         blockBg: '#E8EBEF'
+      },
+      pink: {
+        name: '핑크',
+        bg: '#FDF2F5',
+        card: '#FFFFFF',
+        subCard: '#F6DCE4',
+        accent: '#C74B73',
+        accentText: '#FFFFFF',
+        highlight: '#B84268',
+        text: '#2D1B22',
+        muted: '#765863',
+        border: '#F0CED8',
+        subBorder: '#DFACBC',
+        blockBg: '#F8E7EC'
+      },
+      yellow: {
+        name: '연노랑',
+        bg: '#FDF9E7',
+        card: '#FFFFFF',
+        subCard: '#F6EBBF',
+        accent: '#B57B0E',
+        accentText: '#FFFFFF',
+        highlight: '#9E6A0A',
+        text: '#2B2414',
+        muted: '#6E6245',
+        border: '#ECE0B2',
+        subBorder: '#D9C482',
+        blockBg: '#F8F1D2'
       }
     };
 
