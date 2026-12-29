@@ -31,6 +31,7 @@ param(
   [string]$Spec3Title = "핵심 3",
   [string]$Spec3Sub = "포인트",
   [bool]$Pinned = $true,
+  [ValidateSet("active", "hidden", "soldout")][string]$Status = "active",
   [string]$ExistingImage = "",
   [switch]$SkipImage,
   [switch]$Push
@@ -197,25 +198,28 @@ try {
 
   # 2. items.json 안전 업데이트 (임시 UTF-8 JSON 파일 경유 -> 따옴표 깨짐 0%, UTF-8 no-BOM 유지)
   $newItemObj = [ordered]@{
-    id           = $Id
-    title        = $Title
-    summary      = $Summary
-    checkNote    = $CheckNote
-    benefitBadge = $BenefitBadge
-    priceInfo    = $cleanPrice
-    checkedAt    = $shortDate
-    image        = $imgRelPath
-    imageAlt     = "$Title 스펙 요약 카드"
-    category     = "pick"
-    platform     = $Platform
-    tags         = $Tags
-    badge        = $Badge
-    updatedAt    = $isoDate
-    isAffiliate  = $true
-    pinned       = $Pinned
-    ctaLabel     = $ctaMap[$Platform]
-    url          = $Url
-    widgetHtml   = $WidgetHtml
+    id            = $Id
+    title         = $Title
+    summary       = $Summary
+    checkNote     = $CheckNote
+    benefitBadge  = $BenefitBadge
+    priceInfo     = $cleanPrice
+    checkedAt     = $shortDate
+    lastCheckedAt = $isoDate
+    image         = $imgRelPath
+    imageAlt      = "$Title 스펙 요약 카드"
+    category      = "pick"
+    platform      = $Platform
+    tags          = $Tags
+    badge         = $Badge
+    status        = $Status
+    hidden        = ($Status -eq "hidden")
+    updatedAt     = $isoDate
+    isAffiliate   = $true
+    pinned        = $Pinned
+    ctaLabel      = $ctaMap[$Platform]
+    url           = $Url
+    widgetHtml    = $WidgetHtml
   }
   $tempJsonPath = [System.IO.Path]::Combine([System.IO.Path]::GetTempPath(), "haebom-item-$([Guid]::NewGuid().ToString('N')).json")
   $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
@@ -304,24 +308,46 @@ console.log(idx >= 0 ? `✅ items.json id="${newItem.id}" 업데이트 완료` :
   [System.IO.File]::WriteAllText($draftPath, $draftContent, $utf8NoBom)
   Write-Host "✅ 스레드 홍보 초안 생성 완료: threads-drafts/$Id-$Slug.md"
 
-  # 5. -Push 옵션 시 원격 동기화 + 엄격한 git $LASTEXITCODE 검증 후 배포
+  # 5. -Push 옵션 시: 작업트리 오염·원격 선행 검사 + 명시적 스테이징 + 안전 푸시
   if ($Push) {
-    Write-Host "📡 원격 저장소 동기화 및 배포 중..."
-    Invoke-GitStrict @("pull", "--rebase", "--autostash", "origin", "main")
-    Invoke-GitStrict @("add", "items.json")
-    if ($imgRelPath -and (Test-Path $imgAbsPath)) {
-      $gitImgRel = ($imgRelPath -replace '^\./', '')
-      Invoke-GitStrict @("add", $gitImgRel)
+    Write-Host "🔒 안전 푸시 사전 점검 중..."
+    $gitImgRel = ($imgRelPath -replace '^\./', '')
+    $allowedSet = @("items.json", $gitImgRel)
+
+    $porcelain = @(& git -C $RepoRoot status --porcelain)
+    if ($LASTEXITCODE -ne 0) { throw "git status 실패" }
+    $unexpected = @()
+    foreach ($line in $porcelain) {
+      if ([string]::IsNullOrWhiteSpace($line)) { continue }
+      $fPath = $line.Substring(3).Trim().Trim('"')
+      if ($allowedSet -notcontains $fPath) {
+        $unexpected += $fPath
+      }
+    }
+    if ($unexpected.Count -gt 0) {
+      throw "작업 트리에 관련 없는 변경 파일이 있어 푸시를 중단합니다: $($unexpected -join ', ')"
+    }
+
+    Invoke-GitStrict @("fetch", "origin", "main")
+    $aheadRaw = (& git -C $RepoRoot rev-list --count "HEAD..origin/main").Trim()
+    if ($LASTEXITCODE -ne 0) { throw "원격 커밋 비교 실패" }
+    if ([int]$aheadRaw -gt 0) {
+      throw "원격 저장소(origin/main)가 $aheadRaw 건 앞서 있습니다. 먼저 동기화 후 다시 시도해 주세요."
+    }
+
+    Invoke-GitStrict @("add", "--", "items.json")
+    if ($gitImgRel -and (Test-Path $imgAbsPath)) {
+      Invoke-GitStrict @("add", "--", $gitImgRel)
     }
 
     & git -C $RepoRoot diff --cached --quiet
     if ($LASTEXITCODE -eq 0) {
       Write-Host "ℹ️ 변경된 파일이 없어 커밋을 건너뜁니다."
     } else {
-      Invoke-GitStrict @("commit", "-m", "Update item $Id $Slug ($isoDate)")
+      Invoke-GitStrict @("commit", "-m", "Update item #$Id ($Slug) [$Status] - $isoDate")
       Invoke-GitStrict @("push", "origin", "main")
       $hash = (& git -C $RepoRoot rev-parse --short HEAD).Trim()
-      Write-Host "🚀 GitHub Pages 배포 완료! (커밋 $hash)"
+      Write-Host "🚀 GitHub Pages 안전 배포 완료! (커밋 $hash)"
     }
   }
 } catch {
