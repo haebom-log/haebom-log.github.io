@@ -31,7 +31,8 @@
       "isAffiliate": true,
       "pinned": true,
       "ctaLabel": "쿠팡에서 보기",
-      "url": "https://link.coupang.com/a/jSo0NT2woe"
+      "url": "https://link.coupang.com/a/jSo0NT2woe",
+      "widgetHtml": ""
     },
     {
       "id": "02",
@@ -51,7 +52,8 @@
       "isAffiliate": true,
       "pinned": true,
       "ctaLabel": "쿠팡에서 보기",
-      "url": "https://link.coupang.com/a/jSv22Y2lLU"
+      "url": "https://link.coupang.com/a/jSv22Y2lLU",
+      "widgetHtml": "<iframe src=\"https://coupa.ng/csjtnO\" width=\"120\" height=\"240\" frameborder=\"0\" scrolling=\"no\" referrerpolicy=\"unsafe-url\"></iframe>"
     },
     {
       "id": "03",
@@ -71,7 +73,8 @@
       "isAffiliate": true,
       "pinned": true,
       "ctaLabel": "쿠팡에서 보기",
-      "url": "https://link.coupang.com/a/jSxwdABekC"
+      "url": "https://link.coupang.com/a/jSxwdABekC",
+      "widgetHtml": ""
     },
     {
       "id": "04",
@@ -91,7 +94,8 @@
       "isAffiliate": true,
       "pinned": true,
       "ctaLabel": "쿠팡에서 보기",
-      "url": "https://link.coupang.com/a/jSyeDJ7bIi"
+      "url": "https://link.coupang.com/a/jSyeDJ7bIi",
+      "widgetHtml": ""
     },
     {
       "id": "05",

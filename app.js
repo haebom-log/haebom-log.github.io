@@ -74,6 +74,8 @@
     gridHeadingTitle: document.getElementById("grid-heading-title"),
     gridHeadingCount: document.getElementById("grid-heading-count"),
     itemsList: document.getElementById("items-list"),
+    widgetSection: document.getElementById("widget-section"),
+    widgetList: document.getElementById("widget-list"),
     emptyState: document.getElementById("empty-state"),
     resetFiltersBtn: document.getElementById("reset-filters-btn"),
     poolEmptyState: document.getElementById("pool-empty-state"),
@@ -993,6 +995,65 @@
     }
   }
 
+  function parseCoupangWidgetIframe(rawHtml) {
+    if (typeof rawHtml !== "string") return null;
+    const trimmed = rawHtml.trim();
+    if (!trimmed) return null;
+    const tpl = document.createElement("template");
+    tpl.innerHTML = trimmed;
+    const iframe = tpl.content.querySelector("iframe");
+    if (!iframe) return null;
+    const src = (iframe.getAttribute("src") || "").trim();
+    if (!/^https:\/\/(coupa\.ng|ads-partners\.coupang\.com)\//i.test(src)) return null;
+    return iframe;
+  }
+
+  function formatWidgetLabel(item) {
+    const idStr = String(item.id || "").trim();
+    const rawTitle = String(item.shortTitle || item.title || "").trim();
+    const shortName = rawTitle.replace(/\s*\([^)]*\)\s*/g, " ").trim();
+    return idStr ? `${idStr} · ${shortName}` : shortName;
+  }
+
+  function renderWidgetSection(entries) {
+    if (!dom.widgetSection || !dom.widgetList) return;
+    dom.widgetList.textContent = "";
+
+    const validWidgets = [];
+    entries.forEach(({ item }) => {
+      if (normalizePlatform(item.platform) !== "coupang") return;
+      const iframe = parseCoupangWidgetIframe(item.widgetHtml);
+      if (iframe) validWidgets.push({ item, iframe });
+    });
+
+    if (validWidgets.length === 0) {
+      dom.widgetSection.hidden = true;
+      return;
+    }
+
+    const frag = document.createDocumentFragment();
+    validWidgets.forEach(({ item, iframe }) => {
+      const box = document.createElement("div");
+      box.className = "widget-card";
+
+      const label = document.createElement("div");
+      label.className = "widget-card__label";
+      label.textContent = formatWidgetLabel(item);
+      label.title = item.title || "";
+
+      const frameWrap = document.createElement("div");
+      frameWrap.className = "widget-card__frame";
+      frameWrap.appendChild(iframe);
+
+      box.appendChild(label);
+      box.appendChild(frameWrap);
+      frag.appendChild(box);
+    });
+
+    dom.widgetList.appendChild(frag);
+    dom.widgetSection.hidden = false;
+  }
+
   function selectHeroItem(sortedPool) {
     const todayStr = todayKST();
     const pinnedActive = sortedPool.find((it) => it.pinned && !isEnded(it, todayStr));
@@ -1019,6 +1080,10 @@
     dom.heroSlot.hidden = true;
     dom.itemsList.textContent = "";
     dom.gridHeading.hidden = true;
+    if (dom.widgetSection && dom.widgetList) {
+      dom.widgetList.textContent = "";
+      dom.widgetSection.hidden = true;
+    }
 
     dom.samplePreviewPill.hidden = !state.meta.isSamplePreview;
     dom.searchClearBtn.hidden = !state.query.length;
@@ -1069,6 +1134,8 @@
       });
       dom.itemsList.appendChild(frag);
     }
+
+    renderWidgetSection(filtered);
   }
 
   function applyDeepLinksFromUrl(availableTags) {
