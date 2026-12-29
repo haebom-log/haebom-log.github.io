@@ -102,6 +102,27 @@
       --shadow-md: 0 10px 30px rgba(19, 42, 37, 0.12);
     }
 
+    :root[data-theme="gray"] {
+      --bg: #F2F3F5;
+      --surface: #FFFFFF;
+      --surface-soft: #E7E9ED;
+      --surface-sub: #E2E5EA;
+      --accent: #374151;
+      --accent-hover: #1F2937;
+      --accent-contrast: #FFFFFF;
+      --highlight: #4B5563;
+      --highlight-soft: rgba(55, 65, 81, 0.12);
+      --text: #1F242B;
+      --muted: #5F6773;
+      --border: #D6DBE2;
+      --border-strong: #B4BCC8;
+      --focus-ring: rgba(55, 65, 81, 0.28);
+      --danger: #B43C2F;
+      --danger-soft: rgba(180, 60, 47, 0.1);
+      --shadow-sm: 0 2px 8px rgba(31, 36, 43, 0.06);
+      --shadow-md: 0 10px 30px rgba(31, 36, 43, 0.12);
+    }
+
     *,
     *::before,
     *::after {
@@ -1203,6 +1224,10 @@
             <span class="swatch-dot" style="background:#D6EAF8; border-color:#2573C2;"></span>
             하늘
           </button>
+          <button type="button" class="theme-chip" data-theme-choice="gray" role="radio" aria-checked="false">
+            <span class="swatch-dot" style="background:#E2E5EA; border-color:#374151;"></span>
+            회색
+          </button>
           <button type="button" class="theme-chip" data-theme-choice="black" role="radio" aria-checked="false">
             <span class="swatch-dot" style="background:#0F1112; border-color:#FFFFFF;"></span>
             미니멀 블랙
@@ -1325,6 +1350,10 @@
           <button type="button" class="theme-chip" data-modal-theme="sky">
             <span class="swatch-dot" style="background:#D6EAF8; border-color:#2573C2;"></span>
             하늘
+          </button>
+          <button type="button" class="theme-chip" data-modal-theme="gray">
+            <span class="swatch-dot" style="background:#E2E5EA; border-color:#374151;"></span>
+            회색
           </button>
           <button type="button" class="theme-chip" data-modal-theme="black">
             <span class="swatch-dot" style="background:#0F1112; border-color:#FFFFFF;"></span>
@@ -1474,6 +1503,20 @@
         border: '#CBE7DF',
         subBorder: '#9FD4C6',
         blockBg: '#E1F3EE'
+      },
+      gray: {
+        name: '회색',
+        bg: '#F2F3F5',
+        card: '#FFFFFF',
+        subCard: '#E2E5EA',
+        accent: '#374151',
+        accentText: '#FFFFFF',
+        highlight: '#4B5563',
+        text: '#1F242B',
+        muted: '#5F6773',
+        border: '#D6DBE2',
+        subBorder: '#B4BCC8',
+        blockBg: '#E8EBEF'
       }
     };
 
