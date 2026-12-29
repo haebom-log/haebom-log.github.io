@@ -16,7 +16,11 @@ import path from "node:path";
 import process from "node:process";
 
 const ROOT = process.cwd();
-const ITEMS_PATH = path.join(ROOT, "items.json");
+const itemsArgIdx = process.argv.indexOf("--items");
+const ITEMS_PATH =
+  itemsArgIdx >= 0 && process.argv[itemsArgIdx + 1]
+    ? path.resolve(process.argv[itemsArgIdx + 1])
+    : path.join(ROOT, "items.json");
 
 const PLATFORM_RULES = {
   coupang: {

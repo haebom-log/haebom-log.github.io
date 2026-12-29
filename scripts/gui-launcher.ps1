@@ -215,9 +215,17 @@ New-Lbl "카드 상단 영문 라벨" 380 $y
 $tbBrandTag = New-Box 380 ($y + 20) 348 "HAEBOM PICK"
 
 $y += 56
-# Row 6: Affiliate URL
+# Row 6: Affiliate URL + Clipboard Auto-Classifier Button
 New-Lbl "제휴 단축 링크 URL (필수, https://...)" 20 $y
-$tbUrl = New-Box 20 ($y + 20) 708 ""
+$btnClipClassify = New-Object System.Windows.Forms.Button
+$btnClipClassify.Text = "클립보드 자동 분류"
+$btnClipClassify.Font = $fontBtn
+$btnClipClassify.Location = New-Object System.Drawing.Point(568, ($y - 4))
+$btnClipClassify.Size = New-Object System.Drawing.Size(160, 24)
+$btnClipClassify.BackColor = $colAmber
+$btnClipClassify.FlatStyle = "Flat"
+$form.Controls.Add($btnClipClassify)
+$tbUrl = New-Box 20 ($y + 22) 708 ""
 
 $y += 56
 # Row 7: Coupang Widget iframe
@@ -659,6 +667,55 @@ function Show-DeployPreviewDialog([string]$Id, [string]$Slug, [string]$Status, [
 Refresh-ExistingDropdown
 $btnLoadItem.Add_Click({ Load-SelectedItem })
 $btnRecheckQueue.Add_Click({ Show-RecheckQueueDialog })
+
+$btnClipClassify.Add_Click({
+  try {
+    $clip = [System.Windows.Forms.Clipboard]::GetText()
+    if ([string]::IsNullOrWhiteSpace($clip)) {
+      Append-Log "ℹ️ 클립보드가 비어 있습니다."
+      return
+    }
+    $trimmed = $clip.Trim()
+    if ($trimmed -match '<iframe\b' -and $trimmed -match '</iframe>') {
+      $ans = [System.Windows.Forms.MessageBox]::Show(
+        "클립보드에서 <iframe> 위젯 코드가 감지되었습니다.`n위젯 코드 칸에 넣을까요?`n`n$trimmed",
+        "클립보드 자동 분류 제안",
+        [System.Windows.Forms.MessageBoxButtons]::YesNo,
+        [System.Windows.Forms.MessageBoxIcon]::Question
+      )
+      if ($ans -eq [System.Windows.Forms.DialogResult]::Yes) {
+        $tbWidget.Text = $trimmed
+        Append-Log "📋 클립보드 → 위젯 코드 칸 반영 완료"
+      }
+    } elseif ($trimmed -match '^https?://') {
+      $detectedPlatform = if ($trimmed -match '(coupang\.com|coupa\.ng)') { "coupang" }
+        elseif ($trimmed -match '(toss\.im|toss\.me|tosspayments\.com)') { "toss" }
+        elseif ($trimmed -match '(naver\.com|naver\.me)') { "naver" }
+        else { [string]$cbPlatform.SelectedItem }
+      $ans = [System.Windows.Forms.MessageBox]::Show(
+        "클립보드에서 제휴 URL($detectedPlatform)이 감지되었습니다.`n제휴 링크 URL 칸과 플랫폼에 넣을까요?`n`n$trimmed",
+        "클립보드 자동 분류 제안",
+        [System.Windows.Forms.MessageBoxButtons]::YesNo,
+        [System.Windows.Forms.MessageBoxIcon]::Question
+      )
+      if ($ans -eq [System.Windows.Forms.DialogResult]::Yes) {
+        $tbUrl.Text = $trimmed
+        $pIdx = $cbPlatform.Items.IndexOf($detectedPlatform)
+        if ($pIdx -ge 0) { $cbPlatform.SelectedIndex = $pIdx }
+        Append-Log "📋 클립보드 → 제휴 URL($detectedPlatform) 칸 반영 완료"
+      }
+    } else {
+      [System.Windows.Forms.MessageBox]::Show(
+        "클립보드에서 http(s) URL 또는 <iframe> 코드를 찾지 못했습니다.",
+        "클립보드 자동 분류",
+        [System.Windows.Forms.MessageBoxButtons]::OK,
+        [System.Windows.Forms.MessageBoxIcon]::Information
+      ) | Out-Null
+    }
+  } catch {
+    Append-Log "❌ 클립보드 읽기 오류: $($_.Exception.Message)"
+  }
+})
 
 $btnDrafts.Add_Click({
   New-Item -ItemType Directory -Force -Path $DraftsDir | Out-Null

@@ -42,8 +42,14 @@ $RepoRoot      = Split-Path -Parent $PSScriptRoot
 $ItemsJsonPath = Join-Path $RepoRoot "items.json"
 $AssetsDir     = Join-Path $RepoRoot "assets\items"
 $DraftsDir     = Join-Path $RepoRoot "threads-drafts"
+$LogsDir       = Join-Path $RepoRoot "logs"
+$RunLogPath    = Join-Path $LogsDir "run-history.jsonl"
 
-New-Item -ItemType Directory -Force -Path $AssetsDir, $DraftsDir | Out-Null
+New-Item -ItemType Directory -Force -Path $AssetsDir, $DraftsDir, $LogsDir | Out-Null
+
+$stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
+$runOk     = $false
+$runError  = ""
 
 # KST 날짜 계산
 $kstNow    = [System.TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([DateTime]::UtcNow, "Korea Standard Time")
@@ -350,10 +356,27 @@ console.log(idx >= 0 ? `✅ items.json id="${newItem.id}" 업데이트 완료` :
       Write-Host "🚀 GitHub Pages 안전 배포 완료! (커밋 $hash)"
     }
   }
+  $runOk = $true
 } catch {
+  $runError = $_.Exception.Message
   Restore-Rollback
   throw
 } finally {
+  $stopwatch.Stop()
+  try {
+    $logEntry = [ordered]@{
+      ts     = ([System.TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([DateTime]::UtcNow, "Korea Standard Time")).ToString("yyyy-MM-ddTHH:mm:ss+09:00")
+      id     = $Id
+      slug   = $Slug
+      status = $Status
+      push   = [bool]$Push
+      ok     = $runOk
+      ms     = $stopwatch.ElapsedMilliseconds
+      error  = $runError
+    } | ConvertTo-Json -Compress
+    $utf8NoBomLog = New-Object System.Text.UTF8Encoding($false)
+    [System.IO.File]::AppendAllText($RunLogPath, $logEntry + "`n", $utf8NoBomLog)
+  } catch { }
   if ($tempJsonPath -and (Test-Path $tempJsonPath)) {
     Remove-Item $tempJsonPath -Force -ErrorAction SilentlyContinue
   }
