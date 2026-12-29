@@ -832,6 +832,16 @@
     card.appendChild(mediaLink);
     card.appendChild(body);
 
+    const heroWidgetIframe =
+      platformKey === "coupang" ? parseCoupangWidgetIframe(item.widgetHtml) : null;
+    if (heroWidgetIframe) {
+      card.classList.add("has-widget");
+      const widgetWrap = document.createElement("div");
+      widgetWrap.className = "hero-card__widget";
+      widgetWrap.appendChild(heroWidgetIframe);
+      card.appendChild(widgetWrap);
+    }
+
     return card;
   }
 
@@ -840,35 +850,86 @@
     const platformKey = normalizePlatform(item.platform);
     const platformMeta = platformKey ? PLATFORM_CONFIG[platformKey] : null;
     const deadlineInfo = getDeadlineInfo(item.deadline, todayStr);
+    const widgetIframe =
+      platformKey === "coupang" ? parseCoupangWidgetIframe(item.widgetHtml) : null;
 
     const card = document.createElement("article");
     card.className = "grid-card";
+    if (widgetIframe) card.classList.add("has-widget");
     if (exactIdMatch) card.classList.add("is-exact-match");
     if (deadlineInfo && deadlineInfo.ended) card.classList.add("is-ended");
     card.setAttribute("role", "listitem");
 
-    // 미디어 래퍼 (1:1) — 링크와 복사 버튼을 형제로 분리해 우하단(8px) 위치 통일
-    const mediaWrap = document.createElement("div");
-    mediaWrap.className = "grid-card__media-wrap";
+    // 왼쪽 미디어 영역: 쿠팡 공식 위젯(120x240) 또는 기존 스펙 카드 PNG
+    if (widgetIframe) {
+      const widgetWrap = document.createElement("div");
+      widgetWrap.className = "grid-card__widget-wrap";
+      widgetWrap.appendChild(widgetIframe);
+      card.appendChild(widgetWrap);
+    } else {
+      const mediaWrap = document.createElement("div");
+      mediaWrap.className = "grid-card__media-wrap";
 
-    const mediaLink = document.createElement("a");
-    mediaLink.className = "grid-card__media";
-    attachOutboundLink(mediaLink, item, platformMeta);
-    buildMediaContent(mediaLink, item);
+      const mediaLink = document.createElement("a");
+      mediaLink.className = "grid-card__media";
+      attachOutboundLink(mediaLink, item, platformMeta);
+      buildMediaContent(mediaLink, item);
 
-    if (platformMeta) {
-      const tl = document.createElement("div");
-      tl.className = "media-badges-tl";
+      if (platformMeta) {
+        const tl = document.createElement("div");
+        tl.className = "media-badges-tl";
+        const pPill = document.createElement("span");
+        pPill.className = `pill ${platformMeta.badgeClass}`;
+        pPill.textContent = platformMeta.label;
+        tl.appendChild(pPill);
+        mediaLink.appendChild(tl);
+      }
+
+      if (deadlineInfo) {
+        const tr = document.createElement("div");
+        tr.className = "media-badges-tr";
+        const dPill = document.createElement("span");
+        dPill.className = deadlineInfo.ended
+          ? "pill pill--ended"
+          : deadlineInfo.urgent
+            ? "pill pill--dday"
+            : "pill pill--dday-normal";
+        dPill.textContent = deadlineInfo.text;
+        tr.appendChild(dPill);
+        mediaLink.appendChild(tr);
+      }
+
+      mediaWrap.appendChild(mediaLink);
+      card.appendChild(mediaWrap);
+    }
+
+    // 오른쪽 본문 영역 (min-width: 0, CTA + 복사 버튼 하단 배치)
+    const body = document.createElement("div");
+    body.className = "grid-card__body";
+
+    const infoLink = document.createElement("a");
+    infoLink.className = "grid-card__info-link";
+    attachOutboundLink(infoLink, item, platformMeta);
+
+    const idRow = document.createElement("div");
+    idRow.className = "grid-card__id-row";
+
+    const idGroup = document.createElement("div");
+    idGroup.className = "grid-card__id-group";
+
+    const numEl = document.createElement("span");
+    numEl.className = "grid-card__num";
+    numEl.textContent = `번호 ${String(item.id || "--")}`;
+    idGroup.appendChild(numEl);
+
+    if (widgetIframe && platformMeta) {
       const pPill = document.createElement("span");
       pPill.className = `pill ${platformMeta.badgeClass}`;
       pPill.textContent = platformMeta.label;
-      tl.appendChild(pPill);
-      mediaLink.appendChild(tl);
+      idGroup.appendChild(pPill);
     }
 
-    if (deadlineInfo) {
-      const tr = document.createElement("div");
-      tr.className = "media-badges-tr";
+    if (widgetIframe && deadlineInfo) {
       const dPill = document.createElement("span");
       dPill.className = deadlineInfo.ended
         ? "pill pill--ended"
@@ -876,37 +937,10 @@
           ? "pill pill--dday"
           : "pill pill--dday-normal";
       dPill.textContent = deadlineInfo.text;
-      tr.appendChild(dPill);
-      mediaLink.appendChild(tr);
+      idGroup.appendChild(dPill);
     }
 
-    // 딥링크 복사 44x44 독립 버튼 (모든 그리드 카드 동일 위치: 미디어 우하단)
-    const copyBtn = document.createElement("button");
-    copyBtn.type = "button";
-    copyBtn.className = "card-copy-btn";
-    copyBtn.setAttribute("aria-label", `${item.id}번 딥링크 복사`);
-    copyBtn.title = `${item.id}번 링크 복사`;
-    copyBtn.appendChild(createCopyIcon());
-    copyBtn.addEventListener("click", (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      copyItemDeepLink(item.id);
-    });
-
-    mediaWrap.appendChild(mediaLink);
-    mediaWrap.appendChild(copyBtn);
-
-    // 본문 전체 클릭 영역
-    const body = document.createElement("a");
-    body.className = "grid-card__body";
-    attachOutboundLink(body, item, platformMeta);
-
-    const idRow = document.createElement("div");
-    idRow.className = "grid-card__id-row";
-    const numEl = document.createElement("span");
-    numEl.className = "grid-card__num";
-    numEl.textContent = `번호 ${String(item.id || "--")}`;
-    idRow.appendChild(numEl);
+    idRow.appendChild(idGroup);
 
     if (item.checkedAt) {
       const dateEl = document.createElement("span");
@@ -914,12 +948,20 @@
       dateEl.textContent = `${item.checkedAt} 확인`;
       idRow.appendChild(dateEl);
     }
-    body.appendChild(idRow);
+    infoLink.appendChild(idRow);
 
     const title = document.createElement("h3");
     title.className = "grid-card__title";
     title.textContent = item.title || "";
-    body.appendChild(title);
+    infoLink.appendChild(title);
+
+    const checkText = (item.summary || item.checkNote || item.why || "").trim();
+    if (checkText) {
+      const checkEl = document.createElement("p");
+      checkEl.className = "grid-card__check";
+      checkEl.textContent = checkText;
+      infoLink.appendChild(checkEl);
+    }
 
     if (item.benefitBadge || item.priceInfo) {
       const dealRow = document.createElement("div");
@@ -935,44 +977,57 @@
         pEl.className = "price-text";
         pEl.textContent = item.priceInfo;
         dealRow.appendChild(pEl);
+
+        const note = document.createElement("span");
+        note.className = "meta-note";
+        note.textContent = "변동 가능";
+        dealRow.appendChild(note);
       }
-      body.appendChild(dealRow);
+      infoLink.appendChild(dealRow);
     }
-
-    const checkText = (item.checkNote || item.why || item.summary || "").trim();
-    if (checkText) {
-      const checkEl = document.createElement("p");
-      checkEl.className = "grid-card__check";
-      checkEl.textContent = checkText;
-      body.appendChild(checkEl);
-    }
-
-    const footer = document.createElement("div");
-    footer.className = "grid-card__footer";
 
     if (Array.isArray(item.tags) && item.tags.length > 0) {
       const tagRow = document.createElement("div");
       tagRow.className = "tag-row";
-      item.tags.slice(0, 2).forEach((t) => {
+      item.tags.slice(0, 3).forEach((t) => {
         const span = document.createElement("span");
         span.className = "mini-tag";
         span.textContent = `#${t}`;
         tagRow.appendChild(span);
       });
-      footer.appendChild(tagRow);
+      infoLink.appendChild(tagRow);
     }
 
-    const cta = document.createElement("span");
-    cta.className = "ghost-cta";
+    body.appendChild(infoLink);
+
+    // 하단 액션 행: '상품 보기 →' CTA (rel="noopener sponsored") + 복사 버튼 (광고차단기 대비)
+    const actions = document.createElement("div");
+    actions.className = "grid-card__actions";
+
+    const cta = document.createElement("a");
+    cta.className = "ghost-cta grid-card__cta";
+    attachOutboundLink(cta, item, platformMeta);
     cta.textContent = "상품 보기";
     const arrowWrap = document.createElement("span");
     arrowWrap.className = "cta-arrow";
     arrowWrap.appendChild(createArrowIcon());
     cta.appendChild(arrowWrap);
-    footer.appendChild(cta);
+    actions.appendChild(cta);
 
-    body.appendChild(footer);
-    card.appendChild(mediaWrap);
+    const copyBtn = document.createElement("button");
+    copyBtn.type = "button";
+    copyBtn.className = "card-copy-btn grid-copy-btn";
+    copyBtn.setAttribute("aria-label", `${item.id}번 딥링크 복사`);
+    copyBtn.title = `${item.id}번 링크 복사`;
+    copyBtn.appendChild(createCopyIcon());
+    copyBtn.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      copyItemDeepLink(item.id);
+    });
+    actions.appendChild(copyBtn);
+
+    body.appendChild(actions);
     card.appendChild(body);
 
     return card;
@@ -1015,43 +1070,11 @@
     return idStr ? `${idStr} · ${shortName}` : shortName;
   }
 
-  function renderWidgetSection(entries) {
+  function renderWidgetSection() {
+    // 위젯은 각 상품 카드 내부에 직접 렌더링되므로 하단 별도 섹션은 중복 방지를 위해 항상 숨김
     if (!dom.widgetSection || !dom.widgetList) return;
     dom.widgetList.textContent = "";
-
-    const validWidgets = [];
-    entries.forEach(({ item }) => {
-      if (normalizePlatform(item.platform) !== "coupang") return;
-      const iframe = parseCoupangWidgetIframe(item.widgetHtml);
-      if (iframe) validWidgets.push({ item, iframe });
-    });
-
-    if (validWidgets.length === 0) {
-      dom.widgetSection.hidden = true;
-      return;
-    }
-
-    const frag = document.createDocumentFragment();
-    validWidgets.forEach(({ item, iframe }) => {
-      const box = document.createElement("div");
-      box.className = "widget-card";
-
-      const label = document.createElement("div");
-      label.className = "widget-card__label";
-      label.textContent = formatWidgetLabel(item);
-      label.title = item.title || "";
-
-      const frameWrap = document.createElement("div");
-      frameWrap.className = "widget-card__frame";
-      frameWrap.appendChild(iframe);
-
-      box.appendChild(label);
-      box.appendChild(frameWrap);
-      frag.appendChild(box);
-    });
-
-    dom.widgetList.appendChild(frag);
-    dom.widgetSection.hidden = false;
+    dom.widgetSection.hidden = true;
   }
 
   function selectHeroItem(sortedPool) {
