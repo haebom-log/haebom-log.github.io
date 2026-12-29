@@ -687,14 +687,11 @@
     if (exactIdMatch) card.classList.add("is-exact-match");
     if (deadlineInfo && deadlineInfo.ended) card.classList.add("is-ended");
 
-    const link = document.createElement("a");
-    link.className = "hero-card__link";
-    attachOutboundLink(link, item, platformMeta);
-
-    // 미디어 (16:9)
-    const media = document.createElement("div");
-    media.className = "hero-card__media";
-    buildMediaContent(media, item);
+    // 미디어 링크 (16:9)
+    const mediaLink = document.createElement("a");
+    mediaLink.className = "hero-card__media";
+    attachOutboundLink(mediaLink, item, platformMeta);
+    buildMediaContent(mediaLink, item);
 
     const tl = document.createElement("div");
     tl.className = "media-badges-tl";
@@ -707,7 +704,7 @@
     heroPill.className = "pill pill--hero";
     heroPill.textContent = "오늘의 1픽";
     tl.appendChild(heroPill);
-    media.appendChild(tl);
+    mediaLink.appendChild(tl);
 
     const tr = document.createElement("div");
     tr.className = "media-badges-tr";
@@ -727,16 +724,20 @@
       dPill.textContent = deadlineInfo.text;
       tr.appendChild(dPill);
     }
-    media.appendChild(tr);
+    mediaLink.appendChild(tr);
 
-    // 본문
+    // 본문 영역
     const body = document.createElement("div");
     body.className = "hero-card__body";
+
+    const infoLink = document.createElement("a");
+    infoLink.className = "hero-card__info-link";
+    attachOutboundLink(infoLink, item, platformMeta);
 
     const title = document.createElement("h2");
     title.className = "hero-card__title";
     title.textContent = item.title || "";
-    body.appendChild(title);
+    infoLink.appendChild(title);
 
     const checkText = (item.checkNote || item.why || item.summary || "").trim();
     if (checkText) {
@@ -750,7 +751,7 @@
       txt.textContent = checkText;
       checkEl.appendChild(icon);
       checkEl.appendChild(txt);
-      body.appendChild(checkEl);
+      infoLink.appendChild(checkEl);
     }
 
     if (item.benefitBadge || item.priceInfo || item.checkedAt) {
@@ -779,7 +780,7 @@
         cEl.textContent = `${item.checkedAt} 확인`;
         metaRow.appendChild(cEl);
       }
-      body.appendChild(metaRow);
+      infoLink.appendChild(metaRow);
     }
 
     if (Array.isArray(item.tags) && item.tags.length > 0) {
@@ -791,25 +792,28 @@
         span.textContent = `#${t}`;
         tagRow.appendChild(span);
       });
-      body.appendChild(tagRow);
+      infoLink.appendChild(tagRow);
     }
 
-    const cta = document.createElement("span");
+    body.appendChild(infoLink);
+
+    // 하단 액션 행: 주 CTA + 48x48 복사 버튼 나란히 배치 (<a> 외부 분리)
+    const actions = document.createElement("div");
+    actions.className = "hero-card__actions";
+
+    const cta = document.createElement("a");
     cta.className = "hero-cta";
+    attachOutboundLink(cta, item, platformMeta);
     cta.textContent = item.ctaLabel || (platformMeta ? platformMeta.cta : "상품 보기");
     const arrowWrap = document.createElement("span");
     arrowWrap.className = "cta-arrow";
     arrowWrap.appendChild(createArrowIcon());
     cta.appendChild(arrowWrap);
-    body.appendChild(cta);
-
-    link.appendChild(media);
-    link.appendChild(body);
-    card.appendChild(link);
+    actions.appendChild(cta);
 
     const copyBtn = document.createElement("button");
     copyBtn.type = "button";
-    copyBtn.className = "card-copy-btn";
+    copyBtn.className = "card-copy-btn hero-copy-btn";
     copyBtn.setAttribute("aria-label", `${item.id}번 딥링크 복사`);
     copyBtn.title = `${item.id}번 링크 복사`;
     copyBtn.appendChild(createCopyIcon());
@@ -818,7 +822,12 @@
       event.stopPropagation();
       copyItemDeepLink(item.id);
     });
-    card.appendChild(copyBtn);
+    actions.appendChild(copyBtn);
+
+    body.appendChild(actions);
+
+    card.appendChild(mediaLink);
+    card.appendChild(body);
 
     return card;
   }
@@ -835,14 +844,14 @@
     if (deadlineInfo && deadlineInfo.ended) card.classList.add("is-ended");
     card.setAttribute("role", "listitem");
 
-    const link = document.createElement("a");
-    link.className = "grid-card__link";
-    attachOutboundLink(link, item, platformMeta);
+    // 미디어 래퍼 (1:1) — 링크와 복사 버튼을 형제로 분리해 우하단(8px) 위치 통일
+    const mediaWrap = document.createElement("div");
+    mediaWrap.className = "grid-card__media-wrap";
 
-    // 미디어 (1:1)
-    const media = document.createElement("div");
-    media.className = "grid-card__media";
-    buildMediaContent(media, item);
+    const mediaLink = document.createElement("a");
+    mediaLink.className = "grid-card__media";
+    attachOutboundLink(mediaLink, item, platformMeta);
+    buildMediaContent(mediaLink, item);
 
     if (platformMeta) {
       const tl = document.createElement("div");
@@ -851,7 +860,7 @@
       pPill.className = `pill ${platformMeta.badgeClass}`;
       pPill.textContent = platformMeta.label;
       tl.appendChild(pPill);
-      media.appendChild(tl);
+      mediaLink.appendChild(tl);
     }
 
     if (deadlineInfo) {
@@ -865,12 +874,29 @@
           : "pill pill--dday-normal";
       dPill.textContent = deadlineInfo.text;
       tr.appendChild(dPill);
-      media.appendChild(tr);
+      mediaLink.appendChild(tr);
     }
 
-    // 본문
-    const body = document.createElement("div");
+    // 딥링크 복사 44x44 독립 버튼 (모든 그리드 카드 동일 위치: 미디어 우하단)
+    const copyBtn = document.createElement("button");
+    copyBtn.type = "button";
+    copyBtn.className = "card-copy-btn";
+    copyBtn.setAttribute("aria-label", `${item.id}번 딥링크 복사`);
+    copyBtn.title = `${item.id}번 링크 복사`;
+    copyBtn.appendChild(createCopyIcon());
+    copyBtn.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      copyItemDeepLink(item.id);
+    });
+
+    mediaWrap.appendChild(mediaLink);
+    mediaWrap.appendChild(copyBtn);
+
+    // 본문 전체 클릭 영역
+    const body = document.createElement("a");
     body.className = "grid-card__body";
+    attachOutboundLink(body, item, platformMeta);
 
     const idRow = document.createElement("div");
     idRow.className = "grid-card__id-row";
@@ -943,25 +969,8 @@
     footer.appendChild(cta);
 
     body.appendChild(footer);
-    link.appendChild(media);
-    link.appendChild(body);
-    card.appendChild(link);
-
-    // 딥링크 복사 44x44 독립 버튼 (<a> 밖 <article> 직계 자식으로 배치해 접근성 준수)
-    const copyBtn = document.createElement("button");
-    copyBtn.type = "button";
-    copyBtn.className = deadlineInfo
-      ? "card-copy-btn card-copy-btn--offset"
-      : "card-copy-btn";
-    copyBtn.setAttribute("aria-label", `${item.id}번 딥링크 복사`);
-    copyBtn.title = `${item.id}번 링크 복사`;
-    copyBtn.appendChild(createCopyIcon());
-    copyBtn.addEventListener("click", (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      copyItemDeepLink(item.id);
-    });
-    card.appendChild(copyBtn);
+    card.appendChild(mediaWrap);
+    card.appendChild(body);
 
     return card;
   }

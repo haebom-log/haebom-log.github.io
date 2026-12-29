@@ -498,12 +498,9 @@ input {
   transform: scale(0.985);
 }
 
-.hero-card__link {
-  display: block;
-}
-
 .hero-card__media {
   position: relative;
+  display: block;
   aspect-ratio: 16 / 9;
   width: 100%;
   overflow: hidden;
@@ -567,12 +564,17 @@ input {
   padding: 16px;
   display: flex;
   flex-direction: column;
+  gap: 12px;
+}
+
+.hero-card__info-link {
+  display: flex;
+  flex-direction: column;
   gap: 10px;
 }
 
 .hero-card__title {
   margin: 0;
-  padding-right: 44px;
   font-size: 20px;
   font-weight: 800;
   line-height: 1.28;
@@ -582,6 +584,13 @@ input {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+.hero-card__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
 }
 
 .hero-card__check {
@@ -649,8 +658,9 @@ input {
 }
 
 .hero-cta {
-  width: 100%;
-  min-height: 50px;
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
   padding: 0 16px;
   border-radius: var(--r-btn);
   background: var(--green-grad);
@@ -676,7 +686,9 @@ input {
   height: 44px;
   border-radius: 12px;
   border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.94);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   color: var(--green-900);
   display: inline-flex;
   align-items: center;
@@ -690,14 +702,14 @@ input {
   transform: scale(0.95);
 }
 
-.hero-card .card-copy-btn {
-  bottom: 74px;
-  right: 14px;
-}
-
-.hero-card .deal-meta-row,
-.hero-card .tag-row {
-  padding-right: 52px;
+.hero-card .hero-copy-btn {
+  position: static;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: var(--r-btn);
+  background: var(--surface);
+  border-color: var(--line-strong);
 }
 
 /* 배지 시스템 */
@@ -821,18 +833,19 @@ input {
   box-shadow: 0 0 0 4px var(--green-50), var(--shadow);
 }
 
-.grid-card__link {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-}
-
-.grid-card__media {
+.grid-card__media-wrap {
   position: relative;
   aspect-ratio: 1 / 1;
   width: 100%;
   overflow: hidden;
   background: var(--surface-2);
+}
+
+.grid-card__media {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .grid-card__media img {
@@ -856,11 +869,10 @@ input {
   align-items: center;
   justify-content: space-between;
   gap: 4px;
-  padding-right: 36px;
 }
 
 .grid-card__num {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   color: var(--green-900);
   font-variant-numeric: tabular-nums;
@@ -922,16 +934,11 @@ input {
 }
 
 .grid-card .card-copy-btn {
-  top: 8px;
+  top: auto;
   right: 8px;
-  border-color: rgba(231, 225, 213, 0.9);
+  bottom: 8px;
+  border-color: rgba(231, 225, 213, 0.92);
   box-shadow: 0 2px 8px rgba(23, 35, 29, 0.12);
-}
-
-/* 그리드 카드에 우상단 D-day 뱃지가 있으면 복사 버튼은 바로 아래 배치해 겹침 방지 */
-.grid-card .card-copy-btn--offset {
-  top: 40px;
-  right: 8px;
 }
 
 /* 10. 스켈레톤 로딩 */
@@ -1265,7 +1272,7 @@ input {
     font-size: 18px;
   }
 
-  .hero-card__link {
+  .hero-card {
     display: grid;
     grid-template-columns: 1.25fr 1fr;
     align-items: stretch;
@@ -1291,12 +1298,6 @@ input {
 
   .price-text {
     font-size: 16px;
-  }
-
-  .hero-card .card-copy-btn {
-    top: 16px;
-    bottom: auto;
-    right: 16px;
   }
 
   .items-grid,
