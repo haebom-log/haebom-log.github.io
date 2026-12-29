@@ -593,13 +593,13 @@ input {
   aspect-ratio: 16 / 9;
   width: 100%;
   overflow: hidden;
-  background: var(--surface-2);
+  background: #EFECE1;
 }
 
 .hero-card__media img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   display: block;
   transition: transform 250ms var(--ease);
 }
