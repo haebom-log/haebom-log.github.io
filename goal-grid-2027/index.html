@@ -81,6 +81,27 @@
       --shadow-md: 0 14px 36px rgba(0, 0, 0, 0.52);
     }
 
+    :root[data-theme="mint"] {
+      --bg: #EDF8F5;
+      --surface: #FFFFFF;
+      --surface-soft: #E0F3EE;
+      --surface-sub: #D6EFE8;
+      --accent: #188B73;
+      --accent-hover: #13725E;
+      --accent-contrast: #FFFFFF;
+      --highlight: #0F766E;
+      --highlight-soft: rgba(24, 139, 115, 0.14);
+      --text: #132A25;
+      --muted: #4C6B64;
+      --border: #CBE7DF;
+      --border-strong: #9FD4C6;
+      --focus-ring: rgba(24, 139, 115, 0.28);
+      --danger: #B43C2F;
+      --danger-soft: rgba(180, 60, 47, 0.1);
+      --shadow-sm: 0 2px 8px rgba(19, 42, 37, 0.06);
+      --shadow-md: 0 10px 30px rgba(19, 42, 37, 0.12);
+    }
+
     *,
     *::before,
     *::after {
@@ -1174,6 +1195,10 @@
             <span class="swatch-dot" style="background:#FAF8F3; border-color:#1E4637;"></span>
             크림
           </button>
+          <button type="button" class="theme-chip" data-theme-choice="mint" role="radio" aria-checked="false">
+            <span class="swatch-dot" style="background:#D6EFE8; border-color:#188B73;"></span>
+            민트
+          </button>
           <button type="button" class="theme-chip" data-theme-choice="deepgreen" role="radio" aria-checked="false">
             <span class="swatch-dot" style="background:#142620; border-color:#F2C94C;"></span>
             다크 딥그린
@@ -1292,6 +1317,10 @@
           <button type="button" class="theme-chip is-active" data-modal-theme="cream">
             <span class="swatch-dot" style="background:#FAF8F3; border-color:#1E4637;"></span>
             크림
+          </button>
+          <button type="button" class="theme-chip" data-modal-theme="mint">
+            <span class="swatch-dot" style="background:#D6EFE8; border-color:#188B73;"></span>
+            민트
           </button>
           <button type="button" class="theme-chip" data-modal-theme="deepgreen">
             <span class="swatch-dot" style="background:#142620; border-color:#F2C94C;"></span>
@@ -1431,6 +1460,20 @@
         border: '#2B3035',
         subBorder: '#454C54',
         blockBg: '#15181A'
+      },
+      mint: {
+        name: '민트',
+        bg: '#EDF8F5',
+        card: '#FFFFFF',
+        subCard: '#D6EFE8',
+        accent: '#188B73',
+        accentText: '#FFFFFF',
+        highlight: '#0F766E',
+        text: '#132A25',
+        muted: '#4C6B64',
+        border: '#CBE7DF',
+        subBorder: '#9FD4C6',
+        blockBg: '#E1F3EE'
       }
     };
 
