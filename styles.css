@@ -224,6 +224,95 @@ input {
   transform: scale(0.96);
 }
 
+/* 2-2. 직접 만든 무료 도구 (제휴 상품 목록과 시각적 구분) */
+.free-tool-section {
+  margin: 4px 0 12px;
+}
+
+.free-tool-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: var(--r-card);
+  background: linear-gradient(135deg, var(--green-50) 0%, var(--surface) 65%);
+  border: 1.5px solid var(--green-200);
+  box-shadow: var(--shadow);
+  transition: transform 180ms var(--ease), box-shadow 180ms var(--ease), border-color 180ms var(--ease);
+}
+
+.free-tool-card__main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.free-tool-card__badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+
+.free-tool-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: var(--r-pill);
+  background: var(--green-900);
+  color: var(--bg);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.free-tool-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: var(--amber-50);
+  color: var(--amber-ink);
+  border: 1px solid rgba(217, 155, 30, 0.35);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.free-tool-card__title {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.free-tool-card__desc {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.free-tool-card__cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: var(--green-900);
+  color: var(--bg);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 180ms var(--ease), transform 180ms var(--ease);
+}
+
 /* 3. 업데이트 바 */
 .update-bar {
   display: flex;
@@ -1231,6 +1320,16 @@ input {
     background: var(--green-50);
     border-color: var(--green-200);
   }
+
+  .free-tool-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-hover);
+    border-color: var(--green-900);
+  }
+
+  .free-tool-card:hover .free-tool-card__cta {
+    background: var(--green-700);
+  }
 }
 
 /* 태블릿 540px↑: 3열 그리드 */
@@ -1254,6 +1353,26 @@ input {
 
   .profile-header__bio {
     font-size: 13px;
+  }
+
+  .free-tool-card {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    gap: 16px;
+  }
+
+  .free-tool-card__title {
+    font-size: 17px;
+  }
+
+  .free-tool-card__desc {
+    font-size: 13px;
+  }
+
+  .free-tool-card__cta {
+    align-self: center;
   }
 
   .update-bar {
