@@ -2401,6 +2401,7 @@
     }
 
     async function openExportModal() {
+      state.ratio = 'lockscreen';
       dom.exportModal.hidden = false;
       dom.ratioGroup.querySelectorAll('[data-ratio]').forEach((btn) => {
         btn.classList.toggle('is-active', btn.getAttribute('data-ratio') === state.ratio);
