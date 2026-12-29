@@ -8,20 +8,20 @@
   const PLATFORM_CONFIG = {
     coupang: {
       label: "쿠팡",
+      programName: "쿠팡 파트너스",
       cta: "쿠팡에서 보기",
-      notice: "쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.",
       badgeClass: "item-badge--platform-coupang",
     },
     toss: {
       label: "토스쇼핑",
+      programName: "토스쇼핑 쉐어링크",
       cta: "토스쇼핑에서 보기",
-      notice: "토스쇼핑 쉐어링크 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.",
       badgeClass: "item-badge--platform-toss",
     },
     naver: {
       label: "네이버",
+      programName: "네이버 쇼핑 커넥트",
       cta: "네이버에서 보기",
-      notice: "네이버 쇼핑 커넥트 활동의 일환으로, 판매 발생 시 수수료를 제공받습니다.",
       badgeClass: "item-badge--platform-naver",
     },
   };
@@ -184,13 +184,13 @@
       if (p) activePlatforms.add(p);
     });
 
-    const notices = PLATFORM_ORDER.filter((p) => activePlatforms.has(p)).map(
-      (p) => PLATFORM_CONFIG[p].notice
+    const programNames = PLATFORM_ORDER.filter((p) => activePlatforms.has(p)).map(
+      (p) => PLATFORM_CONFIG[p].programName
     );
 
-    if (notices.length > 0) {
+    if (programNames.length > 0) {
       dom.banner.hidden = false;
-      dom.bannerText.textContent = notices.join(" · ");
+      dom.bannerText.textContent = `${programNames.join(" · ")} 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.`;
     } else if (site.affiliateNotice) {
       dom.banner.hidden = false;
       dom.bannerText.textContent = site.affiliateNotice;
