@@ -235,6 +235,26 @@
       "url": "https://toss.shopping/_m/xbCgeGk",
       "widgetHtml": "",
       "placement": "top-banner"
+    },
+    {
+      "id": "11",
+      "title": "삼성 갤럭시북6 NT740VJQ-A51AG (14인치·16GB·256GB·프리도스)",
+      "summary": "1.35kg 슬림 14인치 WUXGA 눈부심 방지 IPS · Intel Core 5 315 · HDMI·USB-C 2개·USB-A 1개 기본 탑재",
+      "checkNote": "Windows 미포함(프리도스) 직접 설치 · RAM 온보드 교체 불가 · Copilot+ PC 미지원 (삼성온라인스토어 유니씨앤씨, 평점 4.92 / 리뷰 232건)",
+      "benefitBadge": "무료배송·내일도착",
+      "priceInfo": "1,580,000원",
+      "checkedAt": "12/30",
+      "image": "./assets/items/11-galaxybook6.png",
+      "imageAlt": "삼성 갤럭시북6 NT740VJQ-A51AG 프리도스 스펙 요약 카드",
+      "category": "pick",
+      "platform": "naver",
+      "tags": ["노트북", "IT기기", "대학생", "업무용"],
+      "badge": "공식 파트너",
+      "updatedAt": "2026-12-30",
+      "isAffiliate": true,
+      "pinned": false,
+      "ctaLabel": "네이버에서 보기",
+      "url": "https://naver.me/xaTqq6BQ"
     }
   ]
 }

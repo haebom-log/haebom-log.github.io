@@ -1084,7 +1084,7 @@
     const cta = document.createElement("a");
     cta.className = "ghost-cta grid-card__cta";
     attachOutboundLink(cta, item, platformMeta);
-    cta.textContent = "상품 보기";
+    cta.textContent = item.ctaLabel || (platformMeta ? platformMeta.cta : "상품 보기");
     const arrowWrap = document.createElement("span");
     arrowWrap.className = "cta-arrow";
     arrowWrap.appendChild(createArrowIcon());
