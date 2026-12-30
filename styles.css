@@ -314,6 +314,62 @@ input {
   transition: background-color 180ms var(--ease), transform 180ms var(--ease);
 }
 
+/* 2-2b. 함께 운영하는 곳 (블로그·홈페이지·스토어 바로가기) */
+.my-channels-section {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.my-channels__label {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.my-channels__list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.my-channel-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 11px;
+  border-radius: var(--r-pill);
+  background: var(--bg);
+  border: 1px solid rgba(217, 155, 30, 0.45);
+  color: var(--green-900);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 160ms var(--ease), border-color 160ms var(--ease), color 160ms var(--ease), transform 160ms var(--ease);
+}
+
+.my-channel-pill__arrow {
+  font-size: 11px;
+  color: var(--amber-ink);
+  line-height: 1;
+}
+
+.my-channel-pill:active {
+  transform: scale(0.98);
+}
+
 /* 2-3. 상시 특가 지면 바 (단일 카드 + 칩 버튼 모음) */
 .always-deal-section {
   margin: 0 0 8px;
@@ -1579,6 +1635,12 @@ input {
 
   .free-tool-card:hover .free-tool-card__cta {
     background: var(--green-700);
+  }
+
+  .my-channel-pill:hover {
+    background: var(--green-50);
+    border-color: var(--green-900);
+    color: var(--green-900);
   }
 
   .always-deal-chip:hover {
