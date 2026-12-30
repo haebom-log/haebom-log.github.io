@@ -275,6 +275,26 @@
       "pinned": false,
       "ctaLabel": "네이버에서 보기",
       "url": "https://naver.me/xJcCCTRW"
+    },
+    {
+      "id": "13",
+      "title": "삼성 갤럭시 Z 폴드8 1TB 자급제 (SM-F971N)",
+      "summary": "16GB RAM · 1TB · 옥타코어(4.74GHz) · 다이나믹 AM-OLED 2X(2560×1440·4:3·3000nit) · 안드로이드16",
+      "checkNote": "외부 16:10·내부 4:3 비율 호평 · 리뷰 기준 S펜 미지원 · 1/1 삼세페 라이브 예정 (삼성모바일파트너 코잇, 평점 4.99 / 리뷰 120건)",
+      "benefitBadge": "무료배송·무료교환",
+      "priceInfo": "3,150,930원",
+      "checkedAt": "12/30",
+      "image": "./assets/items/13-galaxy-z-fold8.png",
+      "imageAlt": "삼성 갤럭시 Z 폴드8 1TB 자급제 SM-F971N 스펙 요약 카드",
+      "category": "pick",
+      "platform": "naver",
+      "tags": ["스마트폰", "폴더블", "IT기기", "자급제"],
+      "badge": "공식 파트너",
+      "updatedAt": "2026-12-30",
+      "isAffiliate": true,
+      "pinned": false,
+      "ctaLabel": "네이버에서 보기",
+      "url": "https://naver.me/xdM66a7U"
     }
   ]
 }
