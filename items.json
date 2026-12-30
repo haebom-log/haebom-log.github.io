@@ -255,6 +255,26 @@
       "pinned": false,
       "ctaLabel": "네이버에서 보기",
       "url": "https://naver.me/xaTqq6BQ"
+    },
+    {
+      "id": "12",
+      "title": "삼성 갤럭시북5 프로360 NT960QHA-K71AR (16인치·32GB·1TB)",
+      "summary": "Intel Core Ultra 7 258V(47TOPS NPU) · 16인치 AMOLED 120Hz(2880×1800) 360° 터치스크린 · 32GB/1TB",
+      "checkNote": "16인치 대화면(구매자 리뷰 기준 약 1.69kg) · 한컴오피스 리뷰 이벤트 (삼성공식파트너 매크로네트웍, 평점 4.94 / 리뷰 2,284건)",
+      "benefitBadge": "무료배송·서울 퀵",
+      "priceInfo": "3,889,000원",
+      "checkedAt": "12/30",
+      "image": "./assets/items/12-galaxybook5-pro360.png",
+      "imageAlt": "삼성 갤럭시북5 프로360 NT960QHA-K71AR 스펙 요약 카드",
+      "category": "pick",
+      "platform": "naver",
+      "tags": ["노트북", "IT기기", "2in1", "업무용"],
+      "badge": "공식 파트너",
+      "updatedAt": "2026-12-30",
+      "isAffiliate": true,
+      "pinned": false,
+      "ctaLabel": "네이버에서 보기",
+      "url": "https://naver.me/xJcCCTRW"
     }
   ]
 }
