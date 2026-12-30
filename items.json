@@ -295,6 +295,26 @@
       "pinned": false,
       "ctaLabel": "네이버에서 보기",
       "url": "https://naver.me/xdM66a7U"
+    },
+    {
+      "id": "14",
+      "title": "삼성 갤럭시북6 14인치 NT740VJQ-A51AG (사은품 마우스)",
+      "summary": "Core 5 315(NPU 15 TOPS) · 16GB LPDDR5X · 256GB NVMe SSD · 14형 WUXGA(16:10) IPS · 1.35kg · 61.2Wh",
+      "checkNote": "11번과 동일 모델(판매처 상이) · 윈도우 미탑재 · 무선 마우스 증정 · 학생할인 5% · 최대 12개월 무이자 (삼성mall 한사랑씨앤씨, 평점 4.9 / 리뷰 176건)",
+      "benefitBadge": "11% 할인·사은품",
+      "priceInfo": "1,580,000원",
+      "checkedAt": "12/30",
+      "image": "./assets/items/14-galaxybook6-hansarang.png",
+      "imageAlt": "삼성 갤럭시북6 NT740VJQ-A51AG 한사랑씨앤씨 스펙 요약 카드",
+      "category": "pick",
+      "platform": "naver",
+      "tags": ["노트북", "삼성", "대학생", "사무용"],
+      "badge": "공식 파트너",
+      "updatedAt": "2026-12-30",
+      "isAffiliate": true,
+      "pinned": false,
+      "ctaLabel": "네이버에서 보기",
+      "url": "https://naver.me/xaTqq6BL"
     }
   ]
 }
